@@ -330,4 +330,25 @@ function capFill(orders: Order[]) {
   }
   return orders
 }
-export const seedOrders: Order[] = capFill(buildSeedOrders())
+/* Trim each month so most of the wallet is spent and a sensible remainder is
+   left, whatever the day pattern produced.                                 */
+function trimToTarget(orders: Order[]) {
+  const kept: Order[] = []
+  seedEmployees.forEach((employee, index) => {
+    const ceiling = policies[employee.company].limit
+    const target = roundMoney(ceiling * (0.80 + (index % 4) * 0.03))
+    const mine = orders.filter(order => order.employeeId === employee.id)
+    const months = new Set(mine.map(order => monthOf(order.service)))
+    months.forEach(month => {
+      let spent = 0
+      mine.filter(order => monthOf(order.service) === month).sort((a, b) => a.service.localeCompare(b.service)).forEach(order => {
+        if (employee.id === 'EMP-085') { kept.push(order); spent = roundMoney(spent + order.gross); return }
+        if (roundMoney(spent + order.gross) > target) return
+        spent = roundMoney(spent + order.gross)
+        kept.push(order)
+      })
+    })
+  })
+  return kept
+}
+export const seedOrders: Order[] = capFill(trimToTarget(buildSeedOrders()))
