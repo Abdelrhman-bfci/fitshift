@@ -6,7 +6,6 @@ import ProcessStrip from './components/ProcessStrip'
 import InteractivePortalAndApp from './components/InteractivePortalAndApp'
 import BusinessModelDiagram from './components/BusinessModelDiagram'
 import PitchDeckViewer from './components/PitchDeckViewer'
-import TiecReadinessSection from './components/TiecReadinessSection'
 import Footer from './components/Footer'
 import { useStored } from './model'
 import type { Lang, Translate } from './model'
@@ -29,7 +28,6 @@ function App() {
       <InteractivePortalAndApp lang={lang} t={t}/>
       <BusinessModelDiagram t={t}/>
       <PitchDeckViewer t={t}/>
-      <TiecReadinessSection t={t}/>
     </main>
     <Footer t={t}/>
   </>

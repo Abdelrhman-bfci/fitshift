@@ -13,7 +13,7 @@ export default function Navbar({ lang, setLang, t }: { lang: Lang; setLang: (lan
   }, [])
   const links = [
     ['demo', t('4-Min Demo', 'عرض ٤ دقائق')], ['how', t('How it works', 'إزاي بيشتغل')], ['portal', t('Interactive Portal & App', 'البوابة والتطبيق')],
-    ['business', t('Business Model', 'نموذج الأعمال')], ['pitch', t('Pitch Deck', 'العرض التقديمي')], ['tiec', t('TIEC Criteria', 'معايير TIEC')],
+    ['business', t('Business Model', 'نموذج الأعمال')], ['pitch', t('Pitch Deck', 'العرض التقديمي')],
   ]
   return <header className="topbar"><div className="shell header-inner">
     <div onClick={() => setActive('demo')}><FitShiftLogo lang={lang}/></div>
