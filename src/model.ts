@@ -305,7 +305,7 @@ function capFill(orders: Order[]) {
   if (!capped) return orders
   const { subsidy, limit } = policies[capped.company]
   const { month, today } = schedule(new Date())
-  const used = () => roundMoney(orders.filter(order => order.employeeId === capped.id && monthOf(order.service) === month).reduce((sum, order) => sum + order.deduction, 0))
+  const used = () => roundMoney(orders.filter(order => order.employeeId === capped.id && monthOf(order.service) === month).reduce((sum, order) => sum + order.gross, 0))
   const taken = new Set(orders.filter(order => order.employeeId === capped.id).map(order => order.service))
   const menu = baseMeals.filter(meal => meal.tier === capped.tier)
   const breakfast = menu.find(meal => meal.slot === 'breakfast')
@@ -323,7 +323,7 @@ function capFill(orders: Order[]) {
     for (const selections of options) {
       const gross = grossPrice(selections)
       const deduction = net(gross, subsidy)
-      if (roundMoney(used() + deduction) > limit) continue
+      if (roundMoney(used() + gross) > limit) continue
       orders.push({ id: 'CAP-' + capped.id + '-' + service, company: capped.company, name: capped.name, employeeId: capped.id, consentAt: capped.joined + 'T09:00:00.000Z', service, selections, gross, deduction })
       break
     }
