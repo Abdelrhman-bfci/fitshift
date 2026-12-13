@@ -20,7 +20,7 @@ function QRLabel({ order, selection, t }: { order: Order; selection: Selection; 
   const matrix = useMemo(() => QRCode.create('FitShift|' + order.id + '|' + companies[order.company].code + '|' + order.service + '|' + meal.id, { errorCorrectionLevel: 'M' }).modules, [order, meal.id])
   const dots = useMemo(() => Array.from(matrix.data, (dark, i) => dark ? 'M' + (i % matrix.size) + ' ' + Math.floor(i / matrix.size) + 'h1v1h-1z' : '').join(''), [matrix])
   return <div className="qr-label">
-    <svg role="img" aria-label={mealName(t, meal) + ' QR'} viewBox={`-4 -4 ${matrix.size + 8} ${matrix.size + 8}`} shapeRendering="crispEdges"><rect x="-4" y="-4" width={matrix.size + 8} height={matrix.size + 8} fill="#fff"/><path d={dots} fill="#0F172A"/></svg>
+    <svg role="img" aria-label={mealName(t, meal) + ' QR'} viewBox={`-4 -4 ${matrix.size + 8} ${matrix.size + 8}`} shapeRendering="crispEdges"><rect x="-4" y="-4" width={matrix.size + 8} height={matrix.size + 8} fill="#fff"/><path d={dots} fill="#1B1146"/></svg>
     <strong>{mealName(t, meal)}</strong><small>{slotName(t, meal.slot)}</small>
   </div>
 }

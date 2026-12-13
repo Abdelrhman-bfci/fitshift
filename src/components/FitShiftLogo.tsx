@@ -8,7 +8,7 @@ const MARK = 'M85.995 45.365A40.0 40.0 0 1 1 60.583 8.753A3.0 3.0 0 0 1 62.387 1
 
 export function FitShiftMark({ size = 30 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 92 92" aria-hidden="true" focusable="false">
-    <path d={MARK} fill="#FF9A0A" />
+    <path d={MARK} fill="#6D4AFF" />
   </svg>
 }
 
