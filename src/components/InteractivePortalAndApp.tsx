@@ -3,15 +3,17 @@ import { Building2, ChefHat, Smartphone } from 'lucide-react'
 import CompanyLoginPortal from './CompanyLoginPortal'
 import EmployeeMobileJourney from './EmployeeMobileJourney'
 import RestaurantPortal from './RestaurantPortal'
-import { baseMeals, inviteFromPath, policies, schedule, useStored } from '../model'
-import type { Invite, Lang, Meal, Order, Translate } from '../model'
+import { baseMeals, defaultCaps, inviteFromPath, policies, schedule, seedEmployees, seedOrders, useStored } from '../model'
+import type { CompanyCaps, Employee, Invite, Lang, Meal, Order, Translate } from '../model'
 
 export default function InteractivePortalAndApp({ lang, t }: { lang: Lang; t: Translate }) {
   const [sharedInvite] = useState(inviteFromPath)
   const [role, setRole] = useState(sharedInvite ? 1 : 0)
   const [policy, setPolicy] = useStored('policies', policies)
   const [customMeals, setCustomMeals] = useStored<Meal[]>('meals', [])
-  const [orders, setOrders] = useStored<Order[]>('orders', [])
+  const [caps, setCaps] = useStored<CompanyCaps>('caps', defaultCaps)
+  const [employees, setEmployees] = useStored<Employee[]>('employees', seedEmployees)
+  const [orders, setOrders] = useStored<Order[]>('orders', seedOrders)
   const [invite, setInvite] = useState<Invite | null>(sharedInvite)
   const [journey, setJourney] = useState(0)
   const [now, setNow] = useState(() => new Date())
@@ -39,13 +41,13 @@ export default function InteractivePortalAndApp({ lang, t }: { lang: Lang; t: Tr
     <div className="roles" role="group" aria-label={t('Choose a role', 'اختر دورًا')}>
       {tabs.map(([Icon, title, desc], i) => <button type="button" key={i} aria-pressed={role === i} onClick={() => setRole(i)}><span className="role-icon"><Icon size={22}/></span><span><strong>{title}</strong><small>{desc}</small></span></button>)}
     </div>
-    <div hidden={role !== 0}><CompanyLoginPortal t={t} policy={policy} setPolicy={setPolicy} orders={orders} month={delivery.month} openInvite={next => {
+    <div hidden={role !== 0}><CompanyLoginPortal t={t} lang={lang} policy={policy} setPolicy={setPolicy} caps={caps} setCaps={setCaps} employees={employees} setEmployees={setEmployees} orders={orders} month={delivery.month} openInvite={next => {
       setInvite(next); setJourney(value => value + 1); setRole(1)
       requestAnimationFrame(() => document.querySelector('.roles')?.scrollIntoView({ block: 'start' }))
     }}/></div>
-    <div hidden={role !== 1}><EmployeeMobileJourney key={journey} t={t} lang={lang} invite={effectiveInvite} meals={[...baseMeals, ...customMeals]} orders={orders} delivery={delivery}
+    <div hidden={role !== 1}><EmployeeMobileJourney key={journey} t={t} lang={lang} invite={effectiveInvite} meals={[...baseMeals, ...customMeals]} orders={orders} month={delivery.month} employees={employees} caps={caps} delivery={delivery}
       addOrder={order => setOrders(old => [...old, order])}/></div>
-    <div hidden={role !== 2}><RestaurantPortal t={t} lang={lang} batchDates={batchDates} orders={orders} customMeals={customMeals} addMeal={meal => setCustomMeals(old => [...old, meal])}/></div>
+    <div hidden={role !== 2}><RestaurantPortal t={t} lang={lang} batchDates={batchDates} orders={orders} meals={customMeals} setMeals={setCustomMeals}/></div>
     <p className="demo-note">{t('Sandbox · Use sample details. Changes and orders stay in this browser.', 'بيئة تجريبية · استخدم بيانات وهمية. تُحفظ التغييرات والطلبات في هذا المتصفح.')}</p>
   </div></section>
 }

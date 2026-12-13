@@ -1,24 +1,25 @@
 import type { Translate } from '../model'
 
-// Four steps, taken from the product as described: HR sets the policy and sends
-// the invite, the employee consents and orders before the cutoff, then the
-// kitchen delivers in batches to one pickup point with a QR per meal.
+// The real flow, in order: HR sets each employee's tier and the caps, the
+// employee joins by invite and consents to the deduction, orders from that
+// tier's menu before the cutoff, then delivery is batched per site and the
+// month closes as one invoice per employee with a CSV for payroll.
 const STEPS = [
   {
-    en: ['HR sets the policy', 'Support percentage and a monthly deduction cap per employee.'],
-    ar: ['الشركة تحدد السياسة', 'نسبة الدعم وسقف خصم شهري لكل موظف.'],
+    en: ['HR sets the tier and the caps', 'For each employee: a tier, a company support percentage, a monthly deduction cap, and the top price allowed for breakfast and for lunch.'],
+    ar: ['الشركة تحدد الفئة والسقوف', 'لكل موظف: فئة، ونسبة دعم الشركة، وسقف خصم شهري، وأقصى سعر مسموح للإفطار والغداء.'],
   },
   {
-    en: ['Invite, then consent', 'One link to join, and an explicit e-signature on the salary deduction.'],
-    ar: ['دعوة وموافقة', 'لينك واحد للانضمام وموافقة رقمية صريحة على الخصم من الراتب.'],
+    en: ['The employee joins and consents', 'One invite link, an explicit e-signature on the salary deduction, and the tier HR assigned.'],
+    ar: ['الموظف ينضم ويوافق', 'لينك دعوة واحد، وموافقة رقمية صريحة على الخصم من الراتب، والفئة التي حددتها الشركة.'],
   },
   {
-    en: ['Order before 8 PM', 'A tier, breakfast and lunch for tomorrow, with the AI plan if they want to lose weight.'],
-    ar: ['اطلب قبل ٨ مساءً', 'اختيار الفئة والإفطار والغداء لبكرة، مع خطة التغذية الذكية لو عايز ينزل وزنه.'],
+    en: ['They order from their tier, before 8 PM', 'Only the items their tier allows and within its price ceilings, for tomorrow, closed at 8 PM Cairo.'],
+    ar: ['يطلب من فئته قبل ٨ مساءً', 'فقط الأصناف المسموحة لفئته وفي حدود سقوف السعر، لوجبات الغد، والإغلاق ٨ مساءً بتوقيت القاهرة.'],
   },
   {
-    en: ['One pickup, batched', 'Two delivery windows a day to a single point, every meal labelled with its own QR, and the same batch pattern repeated site by site.'],
-    ar: ['تسليم مجمّع', 'موعدين توصيل في اليوم لنقطة واحدة، وكل وجبة عليها كود QR، ونفس النموذج يتكرر موقع بعد موقع.'],
+    en: ['Batched delivery, then one invoice', 'Meals arrive at one pickup point with a QR per meal; the month closes as one invoice per employee and a CSV for payroll.'],
+    ar: ['تسليم مجمّع ثم فاتورة واحدة', 'تصل الوجبات لنقطة استلام واحدة وكل وجبة عليها QR، ويُقفل الشهر بفاتورة لكل موظف وملف CSV للرواتب.'],
   },
 ]
 
@@ -27,7 +28,7 @@ export default function ProcessStrip({ t }: { t: Translate }) {
     <div className="shell">
       <div className="process-head">
         <p className="eyebrow">{t('How it works', 'إزاي بيشتغل')}</p>
-        <h2 id="how-title">{t('Four steps, one monthly payroll line.', 'أربع خطوات، وسطر واحد في المرتب.')}</h2>
+        <h2 id="how-title">{t('Four steps from the HR policy to the payroll line.', 'أربع خطوات من سياسة الشركة إلى سطر المرتب.')}</h2>
       </div>
       <ol className="process-grid">
         {STEPS.map((step, i) => <li className="process-step" key={step.en[0]}>

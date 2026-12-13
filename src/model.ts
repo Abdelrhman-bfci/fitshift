@@ -62,12 +62,12 @@ export const grossPrice = (items: Selection[]) => roundMoney(items.reduce((sum, 
 export function useStored<T>(key: string, fallback: T) {
   const [value, setValue] = useState<T>(() => {
     try {
-      const stored = localStorage.getItem('fitshift:v1:' + key)
+      const stored = localStorage.getItem('fitshift:v2:' + key)
       return stored ? JSON.parse(stored) as T : fallback
     } catch { return fallback }
   })
   useEffect(() => {
-    try { localStorage.setItem('fitshift:v1:' + key, JSON.stringify(value)) } catch { /* Storage is optional. */ }
+    try { localStorage.setItem('fitshift:v2:' + key, JSON.stringify(value)) } catch { /* Storage is optional. */ }
   }, [key, value])
   return [value, setValue] as const
 }
@@ -130,3 +130,93 @@ export function exportCsv(rows: (string | number)[][], filename: string) {
 }
 
 export const slots = ['breakfast', 'lunch'] as const
+
+/* ---------------------------------------------------------------- tier caps
+   HR sets the ceiling price for breakfast and lunch inside each tier. The
+   employee menu is filtered by both the tier and these ceilings.            */
+export type TierCaps = Record<Tier, Record<Slot, number>>
+export type CompanyCaps = Record<Company, TierCaps>
+const freshCaps = (): TierCaps => ({
+  Essential: { ...mealCaps.Essential },
+  Balanced: { ...mealCaps.Balanced },
+  Gourmet: { ...mealCaps.Gourmet },
+})
+export const defaultCaps: CompanyCaps = { nile: freshCaps(), tech: freshCaps() }
+
+/* ---------------------------------------------------------------- employees
+   Fictional demo staff. No real payroll, health answers or QR transactions. */
+export type Employee = { id: string; name: string; ar: string; company: Company; tier: Tier; joined: string }
+export const seedEmployees: Employee[] = [
+  { id: 'EMP-014', name: 'Nour Ali', ar: 'نور علي', company: 'nile', tier: 'Balanced', joined: '2026-09-14' },
+  { id: 'EMP-021', name: 'Mahmoud Sabry', ar: 'محمود صبري', company: 'nile', tier: 'Essential', joined: '2026-09-16' },
+  { id: 'EMP-033', name: 'Salma Fathy', ar: 'سلمى فتحي', company: 'nile', tier: 'Gourmet', joined: '2026-09-22' },
+  { id: 'EMP-040', name: 'Karim Adel', ar: 'كريم عادل', company: 'nile', tier: 'Essential', joined: '2026-10-02' },
+  { id: 'EMP-052', name: 'Hana Youssef', ar: 'هنا يوسف', company: 'nile', tier: 'Balanced', joined: '2026-10-11' },
+  { id: 'EMP-061', name: 'Tarek Nabil', ar: 'طارق نبيل', company: 'nile', tier: 'Essential', joined: '2026-10-19' },
+  { id: 'EMP-078', name: 'Aya Mostafa', ar: 'آية مصطفى', company: 'nile', tier: 'Balanced', joined: '2026-11-03' },
+  { id: 'EMP-085', name: 'Omar Hesham', ar: 'عمر هشام', company: 'nile', tier: 'Gourmet', joined: '2026-11-10' },
+  { id: 'EMP-102', name: 'Dina Raafat', ar: 'دينا رأفت', company: 'tech', tier: 'Balanced', joined: '2026-09-21' },
+  { id: 'EMP-118', name: 'Youssef Amin', ar: 'يوسف أمين', company: 'tech', tier: 'Gourmet', joined: '2026-09-28' },
+  { id: 'EMP-126', name: 'Mai Sherif', ar: 'مي شريف', company: 'tech', tier: 'Essential', joined: '2026-10-06' },
+  { id: 'EMP-139', name: 'Ramy Tawfik', ar: 'رامي توفيق', company: 'tech', tier: 'Balanced', joined: '2026-10-15' },
+  { id: 'EMP-144', name: 'Farida Galal', ar: 'فريدة جلال', company: 'tech', tier: 'Balanced', joined: '2026-11-02' },
+  { id: 'EMP-157', name: 'Hassan Emad', ar: 'حسن عماد', company: 'tech', tier: 'Gourmet', joined: '2026-11-17' },
+]
+export const employeeName = (t: Translate, employee: Employee) => t(employee.name, employee.ar)
+
+/* ----------------------------------------------------------------- invoices */
+export const monthOf = (service: string) => service.slice(0, 7)
+export function monthsBack(current: string, count = 4) {
+  const [year, month] = current.split('-').map(Number)
+  return Array.from({ length: count }, (_, index) => new Date(Date.UTC(year, month - 1 - index, 1)).toISOString().slice(0, 7))
+}
+export function monthLabel(lang: Lang, month: string) {
+  return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG' : 'en-GB', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(new Date(month + '-01T00:00:00Z'))
+}
+export type InvoiceLine = { order: Order }
+export function employeeInvoice(orders: Order[], company: Company, employeeId: string, month: string) {
+  const lines = orders.filter(order => order.company === company && order.employeeId === employeeId && monthOf(order.service) === month)
+  return {
+    lines,
+    count: lines.length,
+    gross: roundMoney(lines.reduce((sum, order) => sum + order.gross, 0)),
+    deduction: roundMoney(lines.reduce((sum, order) => sum + order.deduction, 0)),
+  }
+}
+export function companyInvoiceRows(orders: Order[], employees: Employee[], company: Company, month: string) {
+  return employees.filter(employee => employee.company === company).map(employee => ({
+    employee,
+    ...employeeInvoice(orders, company, employee.id, month),
+  }))
+}
+
+/* ------------------------------------------------------- fictional demo data */
+function buildSeedOrders(): Order[] {
+  const current = schedule(new Date())
+  const months = monthsBack(current.month, 3)
+  const orders: Order[] = []
+  seedEmployees.forEach((employee, employeeIndex) => {
+    const subsidy = policies[employee.company].subsidy
+    const menu = baseMeals.filter(meal => meal.tier === employee.tier)
+    const breakfast = menu.find(meal => meal.slot === 'breakfast') ?? baseMeals[0]
+    const lunches = menu.filter(meal => meal.slot === 'lunch')
+    months.forEach((month, monthIndex) => {
+      [3, 7, 10, 14, 17, 21, 24, 27].forEach((day, dayIndex) => {
+        if ((employeeIndex + monthIndex + dayIndex) % 4 === 3) return
+        const service = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1, day)).toISOString().slice(0, 10)
+        if (service > current.today) return
+        const lunch = lunches.length ? lunches[(employeeIndex + dayIndex) % lunches.length] : baseMeals[1]
+        const selections = [{ meal: breakfast, portion: 1 }, { meal: lunch, portion: 1 }]
+        const gross = grossPrice(selections)
+        orders.push({
+          id: 'SEED-' + employee.id + '-' + service,
+          company: employee.company, name: employee.name, employeeId: employee.id,
+          consentAt: employee.joined + 'T09:00:00.000Z', service, selections, gross,
+          deduction: net(gross, subsidy),
+        })
+      })
+    })
+  })
+  return orders
+}
+export const seedOrders: Order[] = buildSeedOrders()
