@@ -94,7 +94,7 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
   const totalMeals = roundMoney(kitchenRows.reduce((sum, [, meals]) => sum + meals, 0))
   const busiest = kitchenRows[0]
   const average = active.length ? roundMoney(monthTotals.deduction / active.length) : 0
-  const flow = monthMoney(orders, employees, company, invoiceMonth, policy[company].subsidy, commercial)
+  const flow = monthMoney(orders, employees, company, invoiceMonth, policy[company].subsidy, commercial, policy[company].limit)
   const payoutRows = [...orders.filter(order => order.company === company && monthOf(order.service) === invoiceMonth)
     .flatMap(order => order.selections.map(selection => ({ kitchen: mealKitchen(selection.meal), value: invoiceAmount(selection.meal, selection.portion), portion: selection.portion })))
     .reduce((rows, entry) => {
@@ -132,8 +132,8 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
       <div className="stat-grid">
         <div className="stat-card"><small>{t('Subscribers', 'المشتركون')}</small><strong dir="ltr">{active.length}</strong><span>{leavers.length ? t(leavers.length + ' left this month', leavers.length + ' غادر هذا الشهر') : t('on the meal benefit', 'في ميزة الوجبات')}</span></div>
         <div className="stat-card"><small>{t('Orders', 'الطلبات')}</small><strong dir="ltr">{monthTotals.orders}</strong><span>{monthLabel(lang, invoiceMonth)}</span></div>
-        <div className="stat-card"><small>{t('Payroll deduction', 'خصم الرواتب')}</small><strong dir="ltr">{money(t, monthTotals.deduction)}</strong><span>{policy[company].subsidy}% {t('company support of', 'دعم الشركة من')} {money(t, monthTotals.gross)}</span></div>
-        <div className="stat-card"><small>{t('Average per employee', 'المتوسط للموظف')}</small><strong dir="ltr">{money(t, average)}</strong><span>{t('this month', 'هذا الشهر')}</span></div>
+        <div className="stat-card"><small>{t('Loaded in wallets', 'مشحون في المحافظ')}</small><strong dir="ltr">{money(t, flow.collected)}</strong><span>{policy[company].subsidy}% {t('company support', 'دعم الشركة')}</span></div>
+        <div className="stat-card"><small>{t('Average spent per employee', 'متوسط المصروف للموظف')}</small><strong dir="ltr">{money(t, active.length ? roundMoney(flow.spent / active.length) : 0)}</strong><span>{t('of', 'من')} {money(t, policy[company].limit)} {t('wallet', 'محفظة')}</span></div>
       </div>
       <div className="dash-split">
         <div className="dash-block">
@@ -169,11 +169,11 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
         <input className="payroll-month" type="month" dir="ltr" aria-label={t('Money month', 'شهر المال')} value={invoiceMonth} onChange={event => setInvoiceMonth(event.target.value || month)}/>
       </div>
       <div className="stat-grid five">
-        <div className="stat-card"><small>{t('Meal value', 'قيمة الوجبات')}</small><strong dir="ltr">{money(t, flow.gross)}</strong><span>{monthTotals.orders} {t('meals billed', 'وجبة مفوترة')}</span></div>
-        <div className="stat-card"><small>{t('Company support', 'دعم الشركة')}</small><strong dir="ltr">{money(t, flow.support)}</strong><span>{policy[company].subsidy}% {t('of the meal value', 'من قيمة الوجبات')}</span></div>
-        <div className="stat-card"><small>{t('Payroll deductions', 'خصومات الرواتب')}</small><strong dir="ltr">{money(t, flow.deduction)}</strong><span>{roundMoney(100 - policy[company].subsidy)}% {t('carried by employees', 'يتحملها الموظفون')}</span></div>
-        <div className="stat-card"><small>{t('Kitchen payouts', 'مدفوعات المطابخ')}</small><strong dir="ltr">{money(t, flow.kitchenNet)}</strong><span>{t('net of', 'بعد خصم')} {commercial.commission}% {t('commission', 'عمولة')}</span></div>
-        <div className="stat-card highlight"><small>{t('FitShift revenue', 'إيراد FitShift')}</small><strong dir="ltr">{money(t, flow.revenue)}</strong><span>{money(t, flow.kitchenFee)} {t('commission +', 'عمولة +')} {money(t, flow.subscription)} {t('subscriptions', 'اشتراكات')}</span></div>
+        <div className="stat-card"><small>{t('Collected up front', 'محصل مقدمًا')}</small><strong dir="ltr">{money(t, flow.collected)}</strong><span>{flow.seats} × {money(t, policy[company].limit)} {t('wallet ceiling', 'سقف المحفظة')}</span></div>
+        <div className="stat-card"><small>{t('Company support', 'دعم الشركة')}</small><strong dir="ltr">{money(t, flow.support)}</strong><span>{policy[company].subsidy}% {t('paid by the company', 'تدفعها الشركة')}</span></div>
+        <div className="stat-card"><small>{t('Employee top-ups', 'شحن الموظفين')}</small><strong dir="ltr">{money(t, flow.topUp)}</strong><span>{roundMoney(100 - policy[company].subsidy)}% {t('from payroll on the 1st', 'من الراتب في أول الشهر')}</span></div>
+        <div className="stat-card"><small>{t('Spent by employees', 'مصروف الموظفين')}</small><strong dir="ltr">{money(t, flow.spent)}</strong><span>{monthTotals.orders} {t('meals billed', 'وجبة مفوترة')}</span></div>
+        <div className="stat-card"><small>{t('Still in wallets', 'متبقٍ في المحافظ')}</small><strong dir="ltr">{money(t, flow.unspent)}</strong><span>{t('collected and not spent', 'محصل ولم يُصرف')}</span></div>
       </div>
       <div className="dash-split">
         <div className="dash-block">
@@ -183,9 +183,10 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
             {payoutRows.map(row => <div className="settle-row" key={row.kitchen}>
               <span>{row.kitchen}</span><b dir="ltr">{Number(row.meals.toFixed(2))}</b><b dir="ltr">{money(t, row.value)}</b><b dir="ltr">{money(t, roundMoney(row.value * (100 - commercial.commission) / 100))}</b>
             </div>)}
-            <div className="settle-row total"><span>{t('Total', 'الإجمالي')}</span><b dir="ltr">{Number(payoutRows.reduce((sum, row) => sum + row.meals, 0).toFixed(2))}</b><b dir="ltr">{money(t, flow.gross)}</b><b dir="ltr">{money(t, flow.kitchenNet)}</b></div>
+            <div className="settle-row total"><span>{t('Total', 'الإجمالي')}</span><b dir="ltr">{Number(payoutRows.reduce((sum, row) => sum + row.meals, 0).toFixed(2))}</b><b dir="ltr">{money(t, flow.spent)}</b><b dir="ltr">{money(t, flow.kitchenNet)}</b></div>
           </div> : <p className="empty">{t('No meals billed in this month yet.', 'لا توجد وجبات مفوترة في هذا الشهر بعد.')}</p>}
-          <p className="app-fine">{t('Kitchens are paid weekly for the meals they delivered that week. The company is invoiced once a month.', 'تُدفع للمطابخ أسبوعيًا عن وجبات ذلك الأسبوع. والشركة تُفوتر مرة كل شهر.')}</p>
+          <p className="app-fine">{t('Kitchens are paid weekly, net of commission, out of money already collected. Nothing is financed.', 'تُدفع للمطابخ أسبوعيًا بعد العمولة من مال محصل مسبقًا. لا شيء يُموّل بالدين.')}</p>
+          <div className="revenue-line"><span>{t('FitShift revenue', 'إيراد FitShift')}</span><b dir="ltr">{money(t, flow.revenue)}</b><small>{money(t, flow.kitchenFee)} {t('commission +', 'عمولة +')} {money(t, flow.subscription)} {t('subscriptions', 'اشتراكات')}</small></div>
         </div>
         <div className="dash-block">
           <h4><Wallet size={16}/>{t('Commercial parameters', 'المعاملات التجارية')}</h4>

@@ -31,18 +31,34 @@ export const policies: Policies = {
    money screen, so the demo can carry the real numbers when they are fixed. */
 export type Commercial = { commission: number; seatFee: number }
 export const defaultCommercial: Commercial = { commission: 10, seatFee: 30 }
-export function monthMoney(orders: Order[], employees: Employee[], company: Company, month: string, subsidy: number, commercial: Commercial) {
+/* Both funding sources are collected at the start of the month: the company's
+   support and the employee's payroll share are loaded as his wallet, and he
+   spends it down. Nothing is financed: the kitchens are paid out of money
+   already collected, and what is left over stays in the wallets.          */
+export function walletOf(orders: Order[], company: Company, employeeId: string, month: string, subsidy: number, ceiling: number) {
+  const invoice = employeeInvoice(orders, company, employeeId, month, subsidy)
+  return {
+    ...invoice,
+    ceiling,
+    support: roundMoney(invoice.gross * subsidy / 100),
+    share: roundMoney(invoice.gross * (100 - subsidy) / 100),
+    balance: roundMoney(Math.max(0, ceiling - invoice.gross)),
+  }
+}
+export function monthMoney(orders: Order[], employees: Employee[], company: Company, month: string, subsidy: number, commercial: Commercial, ceiling: number) {
   const rows = companyInvoiceRows(orders, employees, company, month, subsidy)
-  const gross = roundMoney(rows.reduce((sum, row) => sum + row.gross, 0))
-  const deduction = roundMoney(rows.reduce((sum, row) => sum + row.deduction, 0))
-  const support = roundMoney(gross - deduction)
-  const kitchenFee = roundMoney(gross * commercial.commission / 100)
+  const spent = roundMoney(rows.reduce((sum, row) => sum + row.gross, 0))
   const seats = employees.filter(employee => employee.company === company && !employee.left).length
+  const collected = roundMoney(seats * ceiling)
+  const support = roundMoney(collected * subsidy / 100)
+  const topUp = roundMoney(collected - support)
+  const kitchenFee = roundMoney(spent * commercial.commission / 100)
   const subscription = roundMoney(seats * commercial.seatFee)
   return {
-    gross, support, deduction,
-    kitchenFee, kitchenNet: roundMoney(gross - kitchenFee),
-    seats, subscription, revenue: roundMoney(kitchenFee + subscription),
+    spent, seats, collected, support, topUp,
+    kitchenFee, kitchenNet: roundMoney(spent - kitchenFee),
+    subscription, revenue: roundMoney(kitchenFee + subscription),
+    unspent: roundMoney(Math.max(0, collected - spent)),
   }
 }
 export const baseMeals: Meal[] = [
