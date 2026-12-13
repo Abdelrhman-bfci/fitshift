@@ -41,6 +41,7 @@ export const baseMeals: Meal[] = [
 
 export const companyName = (t: Translate, company: Company) => t(companies[company].name, companies[company].ar)
 export const mealName = (t: Translate, meal: Meal) => t(meal.name, meal.ar ?? meal.name)
+export const mealKitchen = (meal: Meal) => meal.kitchen ?? 'Partner kitchen'
 export const tierName = (t: Translate, tier: Tier) => t(tier === 'Essential' ? 'Economy' : tier, { Essential: 'اقتصادي', Balanced: 'متوازن', Gourmet: 'مميز' }[tier])
 export const slotName = (t: Translate, slot: Slot) => slot === 'breakfast' ? t('Breakfast', 'الإفطار') : t('Lunch', 'الغداء')
 export const slotTime = { breakfast: '9:30 AM', lunch: '1:30 PM' }
@@ -63,12 +64,12 @@ export const grossPrice = (items: Selection[]) => roundMoney(items.reduce((sum, 
 export function useStored<T>(key: string, fallback: T) {
   const [value, setValue] = useState<T>(() => {
     try {
-      const stored = localStorage.getItem('fitshift:v2:' + key)
+      const stored = localStorage.getItem('fitshift:v3:' + key)
       return stored ? JSON.parse(stored) as T : fallback
     } catch { return fallback }
   })
   useEffect(() => {
-    try { localStorage.setItem('fitshift:v2:' + key, JSON.stringify(value)) } catch { /* Storage is optional. */ }
+    try { localStorage.setItem('fitshift:v3:' + key, JSON.stringify(value)) } catch { /* Storage is optional. */ }
   }, [key, value])
   return [value, setValue] as const
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ArrowRight, Building2, Check, ChevronRight, ClipboardCheck, Copy, Download, LayoutDashboard, Link2, LogOut, ShieldCheck, Smartphone, Store, Users, Wallet } from 'lucide-react'
-import { companies, companyName, companyInvoiceRows, employeeInvoice, exportCsv, formatDate, invitationUrl, mealName, money, monthLabel, monthOf, roundMoney, tierName, tiers } from '../model'
+import { companies, companyName, companyInvoiceRows, employeeInvoice, exportCsv, formatDate, invitationUrl, mealName, mealKitchen, money, monthLabel, monthOf, roundMoney, tierName, tiers } from '../model'
 import type { Company, CompanyCaps, Employee, Invite, Lang, Order, Policies, Tier, Translate } from '../model'
 
 type Props = {
@@ -83,12 +83,13 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
   const kitchens = new Map<string, number>()
   orders.filter(order => order.company === company && monthOf(order.service) === invoiceMonth).forEach(order => {
     order.selections.forEach(selection => {
-      const name = selection.meal.kitchen ?? 'Partner kitchen'
+      const name = mealKitchen(selection.meal)
       kitchens.set(name, roundMoney((kitchens.get(name) ?? 0) + selection.portion))
     })
   })
-  const busiest = [...kitchens.entries()].sort((a, b) => b[1] - a[1])[0]
-  const busiestShare = busiest && monthTotals.orders ? Math.round(busiest[1] / monthTotals.orders * 100) : 0
+  const kitchenRows = [...kitchens.entries()].sort((a, b) => b[1] - a[1])
+  const totalMeals = roundMoney(kitchenRows.reduce((sum, [, meals]) => sum + meals, 0))
+  const busiest = kitchenRows[0]
   const average = staff.length ? roundMoney(monthTotals.deduction / staff.length) : 0
 
   const tabs: [Tab, string, typeof Users][] = [
@@ -134,8 +135,15 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
           <h4><Store size={16}/>{t('Busiest kitchen', 'أكثر مطبخ طلبًا')}</h4>
           {busiest ? <>
             <strong className="dash-hero">{busiest[0]}</strong>
-            <p>{Number(busiest[1].toFixed(2))} {t('meals', 'وجبة')} · {busiestShare}% {t('of the month', 'من الشهر')}</p>
-            <div className="split-track wide"><i style={{ width: Math.min(100, busiestShare) + '%' }}/></div>
+            <p>{t('busiest of', 'الأكثر طلبًا من')} {Number(totalMeals.toFixed(2))} {t('meals this month', 'وجبة هذا الشهر')}</p>
+            {kitchenRows.map(([name, meals]) => {
+              const share = totalMeals ? Math.round(meals / totalMeals * 100) : 0
+              return <div className="split-row" key={name}>
+                <span>{name}</span>
+                <div className="split-track"><i style={{ width: Math.max(2, share) + '%' }}/></div>
+                <b dir="ltr">{share}%</b>
+              </div>
+            })}
           </> : <p className="empty">{t('No meals billed in this month yet.', 'لا توجد وجبات مفوترة في هذا الشهر بعد.')}</p>}
           <p className="app-fine">{t('Every figure is fictional demo data stored in this browser.', 'كل الأرقام بيانات تجريبية وهمية محفوظة في هذا المتصفح.')}</p>
         </div>
