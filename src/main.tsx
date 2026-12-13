@@ -2,6 +2,7 @@ import { StrictMode, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import Navbar from './components/Navbar'
 import HeroVideoShowcase from './components/HeroVideoShowcase'
+import ProcessStrip from './components/ProcessStrip'
 import InteractivePortalAndApp from './components/InteractivePortalAndApp'
 import BusinessModelDiagram from './components/BusinessModelDiagram'
 import PitchDeckViewer from './components/PitchDeckViewer'
@@ -24,6 +25,7 @@ function App() {
     <Navbar lang={lang} setLang={setLang} t={t}/>
     <main id="main">
       <HeroVideoShowcase t={t} lang={lang}/>
+      <ProcessStrip t={t}/>
       <InteractivePortalAndApp lang={lang} t={t}/>
       <BusinessModelDiagram t={t}/>
       <PitchDeckViewer t={t}/>

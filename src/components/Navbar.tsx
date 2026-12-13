@@ -12,11 +12,11 @@ export default function Navbar({ lang, setLang, t }: { lang: Lang; setLang: (lan
     return () => window.removeEventListener('hashchange', syncHash)
   }, [])
   const links = [
-    ['demo', t('4-Min Demo', 'عرض ٤ دقائق')], ['portal', t('Interactive Portal & App', 'البوابة والتطبيق')],
+    ['demo', t('4-Min Demo', 'عرض ٤ دقائق')], ['how', t('How it works', 'إزاي بيشتغل')], ['portal', t('Interactive Portal & App', 'البوابة والتطبيق')],
     ['business', t('Business Model', 'نموذج الأعمال')], ['pitch', t('Pitch Deck', 'العرض التقديمي')], ['tiec', t('TIEC Criteria', 'معايير TIEC')],
   ]
   return <header className="topbar"><div className="shell header-inner">
-    <div onClick={() => setActive('demo')}><FitShiftLogo/></div>
+    <div onClick={() => setActive('demo')}><FitShiftLogo lang={lang}/></div>
     <nav className={open ? 'navlinks open' : 'navlinks'} aria-label={t('Main navigation', 'التنقل الرئيسي')}>
       {links.map(([id, label]) => <a key={id} href={'#' + id} aria-current={active === id ? 'location' : undefined} className={active === id ? 'current' : ''} onClick={() => { setActive(id); setOpen(false) }}>{label}</a>)}
     </nav>

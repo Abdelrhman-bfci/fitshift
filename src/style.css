@@ -360,3 +360,26 @@ td small { display: block; color: var(--muted); }
 .tier-caps b { direction: ltr; color: #085e47; white-space: nowrap; }
 .invoice-preview { display: grid; grid-template-columns: 1fr auto; gap: 5px 8px; padding: 10px; text-align: start; border: 1px solid #d3e8dd; border-radius: 8px; background: #f2faf5; font-size: 12px; }
 .invoice-preview b { grid-column: 1 / -1; color: #086348; }
+
+/* Wordmark: Latin and Arabic lockups share the mark, differ in type */
+.wordmark { gap: 10px; }
+.wordmark-en { font-size: 23px; font-weight: 850; letter-spacing: -.075em; }
+.wordmark-en span { color: var(--deep-green); }
+.wordmark-ar { font-family: Cairo, system-ui, sans-serif; font-size: 21px; font-weight: 800; letter-spacing: 0; display: inline-flex; gap: 6px; }
+.wordmark-ar span { color: var(--deep-green); }
+
+/* How it works: four steps from the product flow */
+.process { background: #f8fafc; padding-block: 62px 12px; }
+.process-head { max-width: 660px; }
+.eyebrow { margin: 0 0 10px; font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--deep-green); }
+[dir=rtl] .eyebrow { letter-spacing: 0; font-size: 12px; }
+.process h2 { margin: 0 0 10px; font-size: clamp(24px, 2.6vw, 33px); letter-spacing: -.035em; line-height: 1.2; }
+.process-lead { margin: 0 0 26px; max-width: 58ch; color: var(--muted); line-height: 1.6; }
+.process-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.process-step { position: relative; display: flex; flex-direction: column; gap: 7px; padding: 18px 17px 17px; background: #fff; border: 1px solid var(--line); border-radius: 15px; }
+.process-num { position: absolute; inset-block-start: 14px; inset-inline-end: 15px; font-size: 11px; font-weight: 800; letter-spacing: .06em; color: #9fb0bb; }
+.process-icon { display: grid; place-items: center; width: 34px; height: 34px; margin-block-end: 4px; border-radius: 10px; background: #e9f7f1; color: #067251; }
+.process-step strong { font-size: 14.5px; letter-spacing: -.01em; }
+.process-step > span:last-child { color: var(--muted); font-size: 13px; line-height: 1.55; }
+@media (max-width: 900px) { .process-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .process { padding-block: 44px 6px; } .process-grid { grid-template-columns: 1fr; } }
