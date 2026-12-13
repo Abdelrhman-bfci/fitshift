@@ -271,22 +271,29 @@ function buildSeedOrders(): Order[] {
     const menu = baseMeals.filter(meal => meal.tier === employee.tier)
     const breakfast = menu.find(meal => meal.slot === 'breakfast') ?? baseMeals[0]
     const lunches = menu.filter(meal => meal.slot === 'lunch')
+    /* A realistic month: the employee orders on most working days until most
+       of the wallet is spent, leaving a sensible remainder.                  */
+    const target = roundMoney(policies[employee.company].limit * (0.82 + (employeeIndex % 5) * 0.03))
     months.forEach((month, monthIndex) => {
-      [3, 7, 10, 14, 17, 21, 24, 27].forEach((day, dayIndex) => {
-        if ((employeeIndex + monthIndex + dayIndex) % 4 === 3) return
-        const service = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1, day)).toISOString().slice(0, 10)
-        if (service > current.today) return
-        if (employee.left && service > employee.left) return
-        const lunch = lunches.length ? lunches[(employeeIndex + dayIndex) % lunches.length] : baseMeals[1]
+      let spent = 0
+      const daysInMonth = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate()
+      for (let day = 1; day <= daysInMonth; day += 1) {
+        const service = month + '-' + String(day).padStart(2, '0')
+        if (service > current.today) break
+        if (employee.left && service > employee.left) break
+        if ((day + employeeIndex + monthIndex) % 7 === 0) continue
+        const lunch = lunches.length ? lunches[(employeeIndex + day) % lunches.length] : baseMeals[1]
         const selections = [{ meal: breakfast, portion: 1 }, { meal: lunch, portion: 1 }]
         const gross = grossPrice(selections)
+        if (roundMoney(spent + gross) > target) break
+        spent = roundMoney(spent + gross)
         orders.push({
           id: 'SEED-' + employee.id + '-' + service,
           company: employee.company, name: employee.name, employeeId: employee.id,
           consentAt: employee.joined + 'T09:00:00.000Z', service, selections, gross,
           deduction: net(gross, subsidy),
         })
-      })
+      }
     })
   })
   return orders

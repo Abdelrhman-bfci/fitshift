@@ -172,7 +172,7 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
         <div className="stat-card"><small>{t('Collected up front', 'محصل مقدمًا')}</small><strong dir="ltr">{money(t, flow.collected)}</strong><span>{flow.seats} × {money(t, policy[company].limit)} {t('wallet ceiling', 'سقف المحفظة')}</span></div>
         <div className="stat-card"><small>{t('Company support', 'دعم الشركة')}</small><strong dir="ltr">{money(t, flow.support)}</strong><span>{policy[company].subsidy}% {t('paid by the company', 'تدفعها الشركة')}</span></div>
         <div className="stat-card"><small>{t('Employee top-ups', 'شحن الموظفين')}</small><strong dir="ltr">{money(t, flow.topUp)}</strong><span>{roundMoney(100 - policy[company].subsidy)}% {t('from payroll on the 1st', 'من الراتب في أول الشهر')}</span></div>
-        <div className="stat-card"><small>{t('Spent by employees', 'مصروف الموظفين')}</small><strong dir="ltr">{money(t, flow.spent)}</strong><span>{monthTotals.orders} {t('meals billed', 'وجبة مفوترة')}</span></div>
+        <div className="stat-card"><small>{t('Spent by employees', 'مصروف الموظفين')}</small><strong dir="ltr">{money(t, flow.spent)}</strong><span>{monthTotals.orders} {t('orders billed', 'طلبًا مفوترًا')}</span></div>
         <div className="stat-card"><small>{t('Still in wallets', 'متبقٍ في المحافظ')}</small><strong dir="ltr">{money(t, flow.unspent)}</strong><span>{t('collected and not spent', 'محصل ولم يُصرف')}</span></div>
       </div>
       <div className="dash-split">
