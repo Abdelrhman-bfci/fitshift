@@ -610,3 +610,9 @@ tr.total-row td { border-top: 2px solid var(--ink); font-weight: 650; }
 .revenue-line { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 10px; padding: 9px 11px; border: 1px solid var(--saffron-line); border-radius: 9px; background: var(--saffron-wash); font-size: 12px; }
 .revenue-line b { color: #7A4306; }
 .revenue-line small { color: #6B3B05; font-size: 10.5px; }
+.settle-table { display: grid; }
+.settle-head, .settle-row { display: grid; grid-template-columns: minmax(0,1fr) 46px 92px 92px; align-items: center; gap: 8px; padding: 6px 0; font-size: 12px; }
+.settle-head { color: var(--muted); font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; border-bottom: 1px solid var(--line-soft); }
+.settle-row { border-bottom: 1px solid var(--line-soft); }
+.settle-row b { text-align: end; font-weight: 650; }
+.settle-row.total { border-bottom: 0; border-top: 1px solid var(--line); font-weight: 700; }
