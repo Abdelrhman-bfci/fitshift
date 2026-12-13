@@ -253,7 +253,7 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
             <h5 className="area-title">{t('Earlier orders', 'طلبات سابقة')}</h5>
             {past.length ? <div className="invoice-lines">{past.map(order => <div className="invoice-line" key={order.id}>
               <span dir="ltr">{order.service}</span>
-              <span>{order.selections.map(selection => selection.meal.name).join(' · ')}</span>
+              <span>{order.selections.map(selection => mealName(t, selection.meal)).join(' · ')}</span>
               <b>{money(t, order.deduction)}</b>
             </div>)}</div> : <p className="app-fine">{t('No earlier orders in this demo.', 'لا توجد طلبات سابقة في هذا العرض.')}</p>}
           </div>}
@@ -281,7 +281,7 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
               {asked && (asked.lines.length ? <div className="invoice-lines">
                 {asked.lines.map(entry => <div className="invoice-line" key={entry.id}>
                   <span dir="ltr">{entry.service}</span>
-                  <span>{entry.selections.map(selection => selection.meal.name).join(' · ')}</span>
+                  <span>{entry.selections.map(selection => mealName(t, selection.meal)).join(' · ')}</span>
                   <b>{money(t, entry.deduction)}</b>
                 </div>)}
                 <div className="invoice-line total"><span>{monthLabel(lang, askedMonth)}</span><span>{asked.count} {t('meals', 'وجبة')}</span><b>{money(t, asked.deduction)}</b></div>

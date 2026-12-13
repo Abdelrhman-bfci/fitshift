@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ArrowRight, Building2, Check, ChevronRight, ClipboardCheck, Copy, Download, LayoutDashboard, Link2, LogOut, ShieldCheck, Smartphone, Store, Users, Wallet } from 'lucide-react'
-import { companies, companyName, companyInvoiceRows, employeeInvoice, exportCsv, formatDate, invitationUrl, money, monthLabel, monthOf, roundMoney, tierName, tiers } from '../model'
+import { companies, companyName, companyInvoiceRows, employeeInvoice, exportCsv, formatDate, invitationUrl, mealName, money, monthLabel, monthOf, roundMoney, tierName, tiers } from '../model'
 import type { Company, CompanyCaps, Employee, Invite, Lang, Order, Policies, Tier, Translate } from '../model'
 
 type Props = {
@@ -205,7 +205,7 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
         <tbody>
           {current.lines.length ? current.lines.map(order => <tr key={order.id}>
             <td dir="ltr">{order.service}</td>
-            <td>{order.selections.map(selection => selection.meal.name).join(' · ')}</td>
+            <td>{order.selections.map(selection => mealName(t, selection.meal)).join(' · ')}</td>
             <td>{money(t, order.gross)}</td><td>{money(t, order.deduction)}</td>
           </tr>) : <tr><td colSpan={4}>{t('No orders in this month for this employee.', 'لا توجد طلبات لهذا الموظف في هذا الشهر.')}</td></tr>}
           <tr className="total-row"><td colSpan={2}>{chosen.name} · {monthLabel(lang, invoiceMonth)}</td><td>{money(t, current.gross)}</td><td>{money(t, current.deduction)}</td></tr>
