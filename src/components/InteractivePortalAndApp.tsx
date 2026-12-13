@@ -14,7 +14,7 @@ export default function InteractivePortalAndApp({ lang, t }: { lang: Lang; t: Tr
   const [caps, setCaps] = useStored<CompanyCaps>('caps', defaultCaps)
   const [employees, setEmployees] = useStored<Employee[]>('employees', seedEmployees)
   const [orders, setOrders] = useStored<Order[]>('orders', seedOrders)
-  const [kitchens] = useStored<KitchenState[]>('kitchens', seedKitchens)
+  const [kitchens, setKitchens] = useStored<KitchenState[]>('kitchens', seedKitchens)
   const [invite, setInvite] = useState<Invite | null>(sharedInvite)
   const [journey, setJourney] = useState(0)
   const [now, setNow] = useState(() => new Date())
@@ -47,7 +47,7 @@ export default function InteractivePortalAndApp({ lang, t }: { lang: Lang; t: Tr
     }}/></div>
     <div hidden={role !== 1}><EmployeeMobileJourney key={journey} t={t} lang={lang} invite={effectiveInvite} meals={[...baseMeals, ...customMeals]} orders={orders} month={delivery.month} employees={employees} caps={caps} kitchens={kitchens} delivery={delivery}
       addOrder={order => setOrders(old => [...old, order])}/></div>
-    <div hidden={role !== 2}><RestaurantPortal t={t} lang={lang} meals={customMeals} setMeals={setCustomMeals}/></div>
+    <div hidden={role !== 2}><RestaurantPortal t={t} lang={lang} meals={customMeals} setMeals={setCustomMeals} kitchens={kitchens} setKitchens={setKitchens}/></div>
     <p className="demo-note">{t('Sandbox · Use sample details. Changes and orders stay in this browser.', 'بيئة تجريبية · استخدم بيانات وهمية. تُحفظ التغييرات والطلبات في هذا المتصفح.')}</p>
   </div></section>
 }

@@ -19,6 +19,10 @@ export default function BusinessModelDiagram({ t }: { t: Translate }) {
       <div className="diagram-node"><div className="role-icon"><ChefHat size={24}/></div><h3>{t('Certified Restaurants & Cloud Kitchens', 'المطاعم المعتمدة والمطابخ السحابية')}</h3><p>{t('Portioned meals and scheduled pickup', 'وجبات موحّدة وتسليم مجدول')}</p></div>
     </div>
     <div className="streams">{streams.map(([Icon, title, detail]) => <article key={title}><Icon size={23}/><h3>{title}</h3><p>{detail}</p></article>)}</div>
+    <div className="earn-line">
+      <strong>{t('How FitShift earns', 'كيف تحقق FitShift الإيرادات')}</strong>
+      <p>{t('The company is billed every month for each subscription at its tier’s maximum value, and that subscription money is what funds paying the kitchens.', 'تُفوتر الشركة شهريًا عن كل اشتراك بقيمة سقف فئته، وهذا المبلغ هو ما يدفع للمطابخ.')}</p>
+    </div>
     <div className="savings"><span className="role-icon"><Truck size={21}/></span><div><strong>{t('>60% logistics cost savings', 'خفض تكلفة التوصيل بأكثر من ٦٠٪')}</strong><span>{t('Pilot target. Compare cost per meal against individual delivery to the same site.', 'هدف التجربة. نقارن تكلفة الوجبة بالتوصيل الفردي إلى الموقع نفسه.')}</span></div></div>
   </div></section>
 }

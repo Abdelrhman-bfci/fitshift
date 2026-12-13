@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { CalendarDays, CircleAlert, Clock3, MapPin, Minus, Plus, QrCode, Receipt, RotateCcw, ShieldCheck, Sparkles, UserRound, Utensils, X } from 'lucide-react'
 import QRCode from 'qrcode'
 import { FitShiftMark } from './FitShiftLogo'
-import { baseMeals, companies, companyName, employeeInvoice, employeeName, formatDate, grossPrice, kitchenFor, lateBatch, mealKitchen, mealName, mealState, money, monthLabel, monthsBack, net, roundMoney, schedule, slotName, slots, slotTime, tierName } from '../model'
+import { baseMeals, companies, companyName, employeeInvoice, employeeName, formatDate, grossPrice, kitchenFor, kitchenService, lateBatch, mealKitchen, mealName, mealState, money, monthLabel, monthsBack, net, roundMoney, schedule, slotName, slots, slotTime, tierName } from '../model'
 import type { CompanyCaps, Employee, Invite, KitchenState, Lang, Meal, Order, Selection, Tier, Translate } from '../model'
 
 type Props = {
@@ -51,12 +51,10 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
   const ceilings = caps[company][tier]
   const allowed = meals.filter(meal => meal.tier === tier && (meal.price ?? 0) <= ceilings[meal.slot])
   const mine = orders.filter(order => order.company === company && order.employeeId === normalizedEmployee)
-  const toDate = employeeInvoice(orders, company, normalizedEmployee, month)
+  const toDate = employeeInvoice(orders, company, normalizedEmployee, month, policy.subsidy)
   const spentThisMonth = toDate.deduction
-  const used = mine.filter(order => order.service.slice(0, 7) === month).reduce((sum, order) => roundMoney(sum + order.deduction), 0)
+  const used = toDate.deduction
   const available = Math.max(0, roundMoney(policy.limit - used))
-  const ordered = mine.some(order => order.service === delivery.service)
-
   /* Edge states: a benefit that ended mid-month, a month whose credit is used
      up, and kitchens that are closed or sold out of an item. */
   const leftOn = record?.left ?? ''
@@ -71,12 +69,21 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
   const gross = grossPrice(cartItems)
   const deduction = net(gross, policy.subsidy)
   const cartCount = cartItems.reduce((sum, entry) => sum + entry.portion, 0)
+  const now = new Date()
+  /* Each kitchen sets its own cut-off, so the cart lands on the latest
+     delivery among its kitchens. */
+  const cartService = cartItems.reduce((latest, entry) => {
+    const kitchen = kitchenFor(kitchens, entry.meal)
+    const service = kitchen ? kitchenService(kitchen, now) : delivery.service
+    return service > latest ? service : latest
+  }, delivery.service)
+  const ordered = mine.some(order => order.service === delivery.service || order.service === cartService)
   const cartBlocked = cartItems.some(entry => mealState(kitchens, entry.meal) !== 'open')
 
   const upcoming = mine.filter(order => order.service >= delivery.today).sort((a, b) => a.service.localeCompare(b.service))
   const past = mine.filter(order => order.service < delivery.today).sort((a, b) => b.service.localeCompare(a.service)).slice(0, 6)
   const askMonths = monthsBack(month, 6)
-  const asked = askedMonth ? employeeInvoice(orders, company, normalizedEmployee, askedMonth) : null
+  const asked = askedMonth ? employeeInvoice(orders, company, normalizedEmployee, askedMonth, policy.subsidy) : null
 
   const initials = name.trim().split(/\s+/).slice(0, 2).map(part => part[0] ?? '').join('').toUpperCase() || 'FS'
   const demoIds = employees.filter(employee => employee.company === company).slice(0, 2)
@@ -96,11 +103,11 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
   }
   function confirm() {
     if (!cartItems.length || ordered || deduction > available || capReached || benefitEnded || cartBlocked) return
-    if (schedule(new Date()).service !== delivery.service) {
+    if (kitchens.some(kitchen => kitchenService(kitchen, new Date()) !== cartService && cartItems.some(entry => mealKitchen(entry.meal) === kitchen.name))) {
       setNotice(t('The cutoff has passed. Check the updated service date and confirm again.', 'انتهى موعد الطلب. راجع تاريخ الخدمة الجديد وأكّد مجددًا.'))
       return
     }
-    const next: Order = { id: crypto.randomUUID().slice(0, 8).toUpperCase(), company, name: name.trim(), employeeId: normalizedEmployee, consentAt, service: delivery.service, selections: cartItems, gross, deduction }
+    const next: Order = { id: crypto.randomUUID().slice(0, 8).toUpperCase(), company, name: name.trim(), employeeId: normalizedEmployee, consentAt, service: cartService, selections: cartItems, gross, deduction }
     addOrder(next); setFreshOrder(next); setCart({}); setNotice(''); setOpenQr(next.id); setArea('orders')
   }
   function macroSwap() {
@@ -178,7 +185,11 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
         <div className="app-body" key={area}>
           {benefitEnded && <div className="warning" role="status"><CircleAlert size={18}/><span>{t('This benefit ended on', 'انتهت هذه الميزة في')} <b>{formatDate(leftOn, lang)}</b>. {t('No new orders can be placed. Your final invoice covers the meals up to that date and goes out once, in the final payroll run.', 'لا يمكن تقديم طلبات جديدة. فاتورتك النهائية تغطي الوجبات حتى ذلك التاريخ وتُخصم مرة واحدة في مسير الراتب الأخير.')}</span></div>}
           {area === 'menu' && <div className="form-stack">
-            <div className="cutoff"><Clock3 size={17}/><span>{t('Order before 8:00 PM Cairo', 'اطلب قبل ٨ مساءً بتوقيت القاهرة')}<small>{t('Delivery', 'التسليم')} · {formatDate(delivery.service, lang)}</small></span><b dir="ltr">{digitalTime(delivery.remaining)}</b></div>
+            <div className="cutoff"><Clock3 size={17}/><span>{t('Each kitchen sets its own cut-off', 'كل مطبخ يحدد موعد إغلاقه')}<small>{t('Your order lands on the latest delivery in the cart', 'طلبك يصل مع آخر موعد تسليم في السلة')} · {formatDate(cartService, lang)}</small></span><b dir="ltr">{digitalTime(delivery.remaining)}</b></div>
+            <div className="cutoff-strip">{kitchens.map(kitchen => <span className={kitchen.open ? 'cutoff-chip' : 'cutoff-chip shut'} key={kitchen.name}>
+              <b>{kitchen.name}</b>
+              <small><span dir="ltr">{kitchen.cutoff}</span> · {formatDate(kitchenService(kitchen, now), lang)}</small>
+            </span>)}</div>
             {capReached && !benefitEnded && <div className="warning" role="status"><CircleAlert size={18}/><span>{t('Monthly cap reached:', 'اكتمل السقف الشهري:')} <b dir="ltr">{money(t, used)}</b> {t('of', 'من')} <b dir="ltr">{money(t, policy.limit)}</b> {t('used. Ordering reopens on the 1st, and company support stops at the cap: nothing above it is deducted from your salary.', 'مستخدمة. يُفتح الطلب في أول الشهر القادم، ودعم الشركة يتوقف عند السقف: لا يُخصم من راتبك شيء فوقه.')}</span></div>}
             <div className="mode-toggle" role="group" aria-label={t('Menu mode', 'وضع القائمة')}>
               <button type="button" aria-pressed={mode === 'standard'} onClick={() => setMode('standard')}><Utensils size={14}/>{t('My tier menu', 'قائمة فئتي')}</button>
@@ -265,7 +276,7 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
             </div>
             {upcoming.length ? upcoming.map(order => <div className="order-card" key={order.id}>
               <div className="order-head">
-                <div><strong>{formatDate(order.service, lang)}</strong><small>{t('Order', 'طلب')} <span dir="ltr">#{order.id}</span> · {money(t, order.deduction)}</small></div>
+                <div><strong>{formatDate(order.service, lang)}</strong><small>{t('Order', 'طلب')} <span dir="ltr">#{order.id}</span> · {money(t, net(order.gross, policy.subsidy))}</small></div>
                 <span className="status-pill">{order.id === freshOrder?.id ? t('Confirmed', 'مؤكد') : t('Scheduled', 'مجدول')}</span>
               </div>
               <ul className="order-items">{order.selections.map((selection, index) => <li key={index}><span>{mealName(t, selection.meal)}{selection.portion > 1 && <b dir="ltr"> ×{selection.portion}</b>}</span><small>{slotName(t, selection.meal.slot)} · {slotTime[selection.meal.slot]}</small></li>)}</ul>
@@ -276,7 +287,7 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
             {past.length ? <div className="invoice-lines">{past.map(order => <div className="invoice-line" key={order.id}>
               <span dir="ltr">{order.service}</span>
               <span>{order.selections.map(selection => mealName(t, selection.meal)).join(' · ')}</span>
-              <b>{money(t, order.deduction)}</b>
+              <b>{money(t, net(order.gross, policy.subsidy))}</b>
             </div>)}</div> : <p className="app-fine">{t('No earlier orders in this demo.', 'لا توجد طلبات سابقة في هذا العرض.')}</p>}
           </div>}
 
@@ -286,7 +297,7 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
               <dl>
                 <div><dt>{t('Meals', 'الوجبات')}</dt><dd dir="ltr">{toDate.count}</dd></div>
                 <div><dt>{t('Meal value', 'قيمة الوجبات')}</dt><dd dir="ltr">{money(t, toDate.gross)}</dd></div>
-                <div><dt>{t('Company support', 'دعم الشركة')}</dt><dd dir="ltr">−{money(t, roundMoney(toDate.gross - toDate.deduction))}</dd></div>
+                <div><dt>{t('Company support', 'دعم الشركة')} · {policy.subsidy}%</dt><dd dir="ltr">−{money(t, toDate.support)}</dd></div>
                 <div className="strong"><dt>{t('Your deduction', 'خصمك')}</dt><dd dir="ltr">{money(t, toDate.deduction)}</dd></div>
               </dl>
               <small>{t('Closes at the end of the month, then goes to payroll.', 'تُقفل في نهاية الشهر ثم تُرسل للرواتب.')}</small>
@@ -301,9 +312,9 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
                 <button type="button" className="button primary" onClick={() => setAskedMonth(askedMonth || month)}>{t('Inquire', 'استعلام')}</button>
               </div>
               {asked && (asked.lines.length ? <div className="invoice-lines">
-                {asked.lines.map(entry => <div className="invoice-line" key={entry.id}>
-                  <span dir="ltr">{entry.service}</span>
-                  <span>{entry.selections.map(selection => mealName(t, selection.meal)).join(' · ')}</span>
+                {asked.lines.map(entry => <div className="invoice-line" key={entry.order.id}>
+                  <span dir="ltr">{entry.order.service}</span>
+                  <span>{entry.order.selections.map(selection => mealName(t, selection.meal)).join(' · ')}</span>
                   <b>{money(t, entry.deduction)}</b>
                 </div>)}
                 <div className="invoice-line total"><span>{monthLabel(lang, askedMonth)}</span><span>{asked.count} {t('meals', 'وجبة')}</span><b>{money(t, asked.deduction)}</b></div>

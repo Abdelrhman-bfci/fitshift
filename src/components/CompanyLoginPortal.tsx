@@ -51,13 +51,13 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
   const active = staff.filter(employee => !employee.left)
   const leavers = staff.filter(employee => employee.left)
   const caps_ = caps[company]
-  const monthRows = companyInvoiceRows(orders, employees, company, invoiceMonth)
+  const monthRows = companyInvoiceRows(orders, employees, company, invoiceMonth, policy[company].subsidy)
   const monthTotals = {
     gross: roundMoney(monthRows.reduce((sum, row) => sum + row.gross, 0)),
     deduction: roundMoney(monthRows.reduce((sum, row) => sum + row.deduction, 0)),
     orders: monthRows.reduce((sum, row) => sum + row.count, 0),
   }
-  const current = employeeInvoice(orders, company, invoiceEmployee, invoiceMonth)
+  const current = employeeInvoice(orders, company, invoiceEmployee, invoiceMonth, policy[company].subsidy)
   const chosen = employees.find(employee => employee.id === invoiceEmployee && employee.company === company)
   const url = invite ? invitationUrl(invite) : ''
   const allSelected = staff.length > 0 && selected.length === staff.length
@@ -121,7 +121,7 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
       <div className="stat-grid">
         <div className="stat-card"><small>{t('Subscribers', 'المشتركون')}</small><strong dir="ltr">{active.length}</strong><span>{leavers.length ? t(leavers.length + ' left this month', leavers.length + ' غادر هذا الشهر') : t('on the meal benefit', 'في ميزة الوجبات')}</span></div>
         <div className="stat-card"><small>{t('Orders', 'الطلبات')}</small><strong dir="ltr">{monthTotals.orders}</strong><span>{monthLabel(lang, invoiceMonth)}</span></div>
-        <div className="stat-card"><small>{t('Payroll deduction', 'خصم الرواتب')}</small><strong dir="ltr">{money(t, monthTotals.deduction)}</strong><span>{t('gross', 'الإجمالي')} {money(t, monthTotals.gross)}</span></div>
+        <div className="stat-card"><small>{t('Payroll deduction', 'خصم الرواتب')}</small><strong dir="ltr">{money(t, monthTotals.deduction)}</strong><span>{policy[company].subsidy}% {t('company support of', 'دعم الشركة من')} {money(t, monthTotals.gross)}</span></div>
         <div className="stat-card"><small>{t('Average per employee', 'المتوسط للموظف')}</small><strong dir="ltr">{money(t, average)}</strong><span>{t('this month', 'هذا الشهر')}</span></div>
       </div>
       <div className="dash-split">
@@ -167,7 +167,7 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
           <th>{t('Employee', 'الموظف')}</th><th>{t('Tier', 'الفئة')}</th><th>{t('Joined', 'الانضمام')}</th><th>{t('This month', 'هذا الشهر')}</th>
         </tr></thead>
         <tbody>{staff.map(employee => {
-          const invoice = employeeInvoice(orders, company, employee.id, month)
+          const invoice = employeeInvoice(orders, company, employee.id, month, policy[company].subsidy)
           return <tr key={employee.id} className={selected.includes(employee.id) ? 'picked' : ''}>
             <td className="tick"><input type="checkbox" checked={selected.includes(employee.id)} onChange={() => toggle(employee.id)} aria-label={employee.name}/></td>
             <td>{employee.name}<small dir="ltr">{employee.id}</small>{employee.left && <small className="left-pill">{t('Left', 'غادر')} {formatDate(employee.left, lang)}</small>}</td>
@@ -180,7 +180,7 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
       {leavers.length > 0 && <div className="leaver-note">
         <strong><UserMinus size={16}/>{t('Left mid-month', 'غادر خلال الشهر')}</strong>
         {leavers.map(employee => {
-          const invoice = employeeInvoice(orders, company, employee.id, month)
+          const invoice = employeeInvoice(orders, company, employee.id, month, policy[company].subsidy)
           return <p key={employee.id}><b>{employee.name}</b> · <span dir="ltr">{employee.id}</span> — {t('left on', 'غادر في')} {formatDate(employee.left!, lang)}. {t('Meals up to that date', 'الوجبات حتى ذلك التاريخ')}: {invoice.count} · <b>{money(t, invoice.deduction)}</b>. {t('Deducted once in the final payroll run. Nothing after that date is billed and the subscription is not renewed.', 'تُخصم مرة واحدة في مسير الراتب الأخير. لا شيء بعد ذلك التاريخ ولا يُجدد الاشتراك.')}</p>
         })}
       </div>}
@@ -220,10 +220,10 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
       {chosen ? <div className="table-wrap"><table>
         <thead><tr><th>{t('Date', 'التاريخ')}</th><th>{t('Meals', 'الوجبات')}</th><th>{t('Gross', 'الإجمالي')}</th><th>{t('Deduction', 'الخصم')}</th></tr></thead>
         <tbody>
-          {current.lines.length ? current.lines.map(order => <tr key={order.id}>
-            <td dir="ltr">{order.service}</td>
-            <td>{order.selections.map(selection => mealName(t, selection.meal)).join(' · ')}</td>
-            <td>{money(t, order.gross)}</td><td>{money(t, order.deduction)}</td>
+          {current.lines.length ? current.lines.map(line => <tr key={line.order.id}>
+            <td dir="ltr">{line.order.service}</td>
+            <td>{line.order.selections.map(selection => mealName(t, selection.meal)).join(' · ')}</td>
+            <td>{money(t, line.order.gross)}</td><td>{money(t, line.deduction)}</td>
           </tr>) : <tr><td colSpan={4}>{t('No orders in this month for this employee.', 'لا توجد طلبات لهذا الموظف في هذا الشهر.')}</td></tr>}
           <tr className="total-row"><td colSpan={2}>{chosen.name} · {monthLabel(lang, invoiceMonth)}</td><td>{money(t, current.gross)}</td><td>{money(t, current.deduction)}</td></tr>
         </tbody>

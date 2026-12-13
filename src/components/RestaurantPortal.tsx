@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { Check, ChefHat, ImageUp, Loader2, Pencil, Plus, ScanLine, Trash2, Utensils } from 'lucide-react'
+import { Check, ChefHat, Clock3, ImageUp, Loader2, Pencil, Plus, ScanLine, Trash2, Utensils } from 'lucide-react'
 import { mealCaps, mealName, money, roundMoney, slotName, slots, tierName, tiers, useStored } from '../model'
-import type { Lang, Meal, Slot, Tier, Translate } from '../model'
+import type { KitchenState, Lang, Meal, Slot, Tier, Translate } from '../model'
 
-type Props = { t: Translate; lang: Lang; meals: Meal[]; setMeals: (value: Meal[]) => void }
+type Props = { t: Translate; lang: Lang; meals: Meal[]; setMeals: (value: Meal[]) => void; kitchens: KitchenState[]; setKitchens: (value: KitchenState[]) => void }
 type Restaurant = { name: string; contact: string; phone: string; zone: string }
 type Draft = { key: string; name: string; price: number; slot: Slot; tier: Tier }
 
@@ -31,7 +31,7 @@ function parseMenu(text: string) {
   return rows
 }
 
-export default function RestaurantPortal({ t, lang, meals, setMeals }: Props) {
+export default function RestaurantPortal({ t, lang, meals, setMeals, kitchens, setKitchens }: Props) {
   const [tab, setTab] = useState<'register' | 'upload' | 'edit'>('register')
   const [restaurant, setRestaurant] = useStored<Restaurant | null>('restaurant', null)
   const [draft, setDraft] = useState<Draft[]>([])
@@ -82,6 +82,15 @@ export default function RestaurantPortal({ t, lang, meals, setMeals }: Props) {
     setDraft([]); setPreview(''); setScanNote(''); setConfidence(null)
     setNotice(t(valid.length + ' items added to your menu.', 'أُضيف ' + valid.length + ' صنفًا إلى قائمتك.'))
     setTab('edit')
+  }
+
+  const myName = restaurant?.name ?? ''
+  const myKitchen = kitchens.find(kitchen => kitchen.name === myName)
+  function patchKitchen(patch: Partial<KitchenState>) {
+    const name = myName || t('My kitchen', 'مطبخي')
+    setKitchens(kitchens.some(kitchen => kitchen.name === name)
+      ? kitchens.map(kitchen => kitchen.name === name ? { ...kitchen, ...patch } : kitchen)
+      : [...kitchens, { name, open: true, cutoff: '20:00', soldOut: [], ...patch }])
   }
 
   function updateMeal(id: string, patch: Partial<Meal>) {
@@ -199,6 +208,16 @@ export default function RestaurantPortal({ t, lang, meals, setMeals }: Props) {
     </div>}
 
     {tab === 'edit' && <div className="inner-panel">
+      <div className="kitchen-status">
+        <div className="panel-title"><h4><Clock3 size={18}/>{t('Availability & cut-off', 'التوفر وموعد الإغلاق')}</h4><span>{t('Your own window, separate from the other kitchens', 'موعدك الخاص، منفصل عن بقية المطابخ')}</span></div>
+        <div className="status-row">
+          <button type="button" className={(myKitchen?.open ?? true) ? 'button primary' : 'button outline'} onClick={() => patchKitchen({ open: !(myKitchen?.open ?? true) })}>
+            {(myKitchen?.open ?? true) ? t('Open for orders', 'مفتوح للطلبات') : t('Closed for orders', 'مغلق للطلبات')}
+          </button>
+          <label>{t('Order cut-off', 'موعد إغلاق الطلبات')}<input type="time" dir="ltr" value={myKitchen?.cutoff ?? '20:00'} onChange={event => patchKitchen({ cutoff: event.target.value || '20:00' })}/></label>
+        </div>
+        <p className="app-fine">{t('Employees see this on your items: closed items cannot be added, and the cut-off decides which delivery your orders land on.', 'يرى الموظفون هذه الحالة على أصنافك: الأصناف المغلقة لا تُضاف، وموعد الإغلاق يحدد أي تسليم يصل عليه طلبك.')}</p>
+      </div>
       <div className="panel-title"><h4><Utensils size={18}/>{t('Your menu', 'قائمتك')}</h4><span>{t('Edit the meal name and its price', 'عدّل اسم الصنف وسعره')}</span></div>
       {meals.length ? <div className="menu-list">
         <div className="draft-head"><span>{t('Item', 'الصنف')}</span><span>{t('Price', 'السعر')}</span><span>{t('Window', 'الموعد')}</span><span>{t('Tier', 'الفئة')}</span><span/></div>

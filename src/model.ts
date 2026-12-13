@@ -81,7 +81,7 @@ const cairo = new Intl.DateTimeFormat('en-GB', {
 
 function cairoParts(date: Date) {
   const { year, month, day, hour, minute, second } = Object.fromEntries(cairo.formatToParts(date).map(part => [part.type, Number(part.value)]))
-  return { year, month, day, hour, wallTime: Date.UTC(year, month - 1, day, hour, minute, second) }
+  return { year, month, day, hour, minute, wallTime: Date.UTC(year, month - 1, day, hour, minute, second) }
 }
 
 export function schedule(now: Date) {
@@ -175,20 +175,27 @@ export function monthsBack(current: string, count = 4) {
 export function monthLabel(lang: Lang, month: string) {
   return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(new Date(month + '-01T00:00:00Z'))
 }
-export type InvoiceLine = { order: Order }
-export function employeeInvoice(orders: Order[], company: Company, employeeId: string, month: string) {
-  const lines = orders.filter(order => order.company === company && order.employeeId === employeeId && monthOf(order.service) === month)
+/* The company support rate is a parameter, never a constant: every line is
+   priced with the rate in force, so 0% means the employee carries the full
+   meal value and 100% means the company carries it.                       */
+export type InvoiceLine = { order: Order; deduction: number }
+export function employeeInvoice(orders: Order[], company: Company, employeeId: string, month: string, subsidy: number) {
+  const lines = orders
+    .filter(order => order.company === company && order.employeeId === employeeId && monthOf(order.service) === month)
+    .sort((a, b) => a.service.localeCompare(b.service))
+    .map(order => ({ order, deduction: net(order.gross, subsidy) }))
   return {
     lines,
     count: lines.length,
-    gross: roundMoney(lines.reduce((sum, order) => sum + order.gross, 0)),
-    deduction: roundMoney(lines.reduce((sum, order) => sum + order.deduction, 0)),
+    gross: roundMoney(lines.reduce((sum, line) => sum + line.order.gross, 0)),
+    deduction: roundMoney(lines.reduce((sum, line) => sum + line.deduction, 0)),
+    support: roundMoney(lines.reduce((sum, line) => sum + (line.order.gross - line.deduction), 0)),
   }
 }
-export function companyInvoiceRows(orders: Order[], employees: Employee[], company: Company, month: string) {
+export function companyInvoiceRows(orders: Order[], employees: Employee[], company: Company, month: string, subsidy: number) {
   return employees.filter(employee => employee.company === company).map(employee => ({
     employee,
-    ...employeeInvoice(orders, company, employee.id, month),
+    ...employeeInvoice(orders, company, employee.id, month, subsidy),
   }))
 }
 
@@ -198,8 +205,8 @@ export function companyInvoiceRows(orders: Order[], employees: Employee[], compa
 export type KitchenState = { name: string; open: boolean; cutoff: string; soldOut: string[] }
 export const seedKitchens: KitchenState[] = [
   { name: 'Balad Kitchen', open: false, cutoff: '20:00', soldOut: [] },
-  { name: 'Cairo Bowl', open: true, cutoff: '20:00', soldOut: ['chicken'] },
-  { name: 'Nile Grill', open: true, cutoff: '20:00', soldOut: ['salmon'] },
+  { name: 'Cairo Bowl', open: true, cutoff: '19:30', soldOut: ['chicken'] },
+  { name: 'Nile Grill', open: true, cutoff: '18:00', soldOut: ['salmon'] },
 ]
 export const kitchenFor = (kitchens: KitchenState[], meal: Meal) => kitchens.find(entry => entry.name === mealKitchen(meal))
 export type MealState = 'open' | 'closed' | 'soldout'
@@ -207,6 +214,16 @@ export function mealState(kitchens: KitchenState[], meal: Meal): MealState {
   const kitchen = kitchenFor(kitchens, meal)
   if (!kitchen || !kitchen.open) return 'closed'
   return kitchen.soldOut.includes(meal.id) ? 'soldout' : 'open'
+}
+export const cairoMinutes = (now: Date) => { const parts = cairoParts(now); return parts.hour * 60 + parts.minute }
+export const cutoffMinutes = (cutoff: string) => { const [hours, minutes] = cutoff.split(':').map(Number); return (hours || 0) * 60 + (minutes || 0) }
+/* Each kitchen's own cut-off decides which delivery its order lands on: before
+   the cut-off it goes on the next delivery, after it on the one behind.    */
+export function kitchenService(kitchen: KitchenState, now: Date) {
+  const passed = cairoMinutes(now) >= cutoffMinutes(kitchen.cutoff)
+  const { today } = schedule(now)
+  const [year, monthNumber, day] = today.split('-').map(Number)
+  return new Date(Date.UTC(year, monthNumber - 1, day + (passed ? 2 : 1))).toISOString().slice(0, 10)
 }
 export const lateBatch = { slot: 'lunch' as Slot, minutes: 25, pickup: '1:55 PM' }
 
