@@ -23,7 +23,9 @@ function parseMenu(text: string) {
     if (!match) return
     const price = Number(match[2] + (match[3] ? '.' + match[3] : ''))
     if (!price || price < 5 || price > 2000) return
-    const name = match[1].replace(/[^\p{L}\p{N} &'’\-]/gu, ' ').replace(/\s+/g, ' ').trim()
+    const name = match[1]
+      .replace(/\s*(EGP|LE|L\.E\.?|ج\.م\.?|جنيه|ريال)\s*\.?$/i, '')
+      .replace(/[^\p{L}\p{N} &'’\-]/gu, ' ').replace(/\s+/g, ' ').trim()
     if (name.length < 3) return
     const slot: Slot = /فطار|فطور|breakfast|egg|فول|بيض|لبن|toast/i.test(line) ? 'breakfast' : 'lunch'
     rows.push({ key: 'd' + index, name, price: roundMoney(price), slot, tier: tierFor(price, slot) })
@@ -151,6 +153,14 @@ export default function RestaurantPortal({ t, lang, batchDates, orders, meals, s
         <div className="scan-lang" role="group" aria-label={t('Menu language', 'لغة القائمة')}>
           <button type="button" aria-pressed={scanLang === 'eng'} onClick={() => setScanLang('eng')} disabled={busy}>English</button>
           <button type="button" aria-pressed={scanLang === 'ara'} onClick={() => setScanLang('ara')} disabled={busy}>عربي</button>
+          <button type="button" className="sample" disabled={busy} onClick={async () => {
+            try {
+              const blob = await fetch('/demo/menu-' + scanLang + '.png').then(response => response.blob())
+              await scan(new File([blob], 'sample-menu-' + scanLang + '.png', { type: 'image/png' }))
+            } catch {
+              setScanError(t('The sample photo could not be loaded.', 'تعذر تحميل الصورة النموذجية.'))
+            }
+          }}>{t('Use the sample photo', 'استخدم الصورة النموذجية')}</button>
         </div>
         {preview && <img className="scan-preview" src={preview} alt={t('Menu photo preview', 'معاينة صورة القائمة')}/>}
         {busy && <p className="scan-status"><Loader2 className="spin" size={16}/>{stage} {progress}%</p>}
