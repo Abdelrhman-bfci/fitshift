@@ -1,0 +1,76 @@
+{
+  "starts": [
+    0.0,
+    56.9,
+    81.23,
+    124.7,
+    184.1
+  ],
+  "cues": [
+    {
+      "start": 0.0,
+      "end": 20.07,
+      "text": "Every day across Egyptian factories and corporate offices, thousands of employees waste valuable break time waiting for food deliveries or eating unhealthy fast food—paying high individual delivery fees out of pocket."
+    },
+    {
+      "start": 20.62,
+      "end": 33.03,
+      "text": "Meanwhile, HR departments struggle with messy cash meal allowances, and restaurants lose margins on fragmented single orders."
+    },
+    {
+      "start": 33.58,
+      "end": 48.02,
+      "text": "Meet FitShift: a smart B2B2C corporate food-tech platform and mobile app connecting companies, employees, and certified restaurants."
+    },
+    {
+      "start": 56.9,
+      "end": 62.01,
+      "text": "It starts at the Company HR Portal."
+    },
+    {
+      "start": 62.56,
+      "end": 74.81,
+      "text": "An HR manager logs in, sets a monthly credit limit and company subsidy percentage, and clicks Generate Invite Link for their staff."
+    },
+    {
+      "start": 81.23,
+      "end": 99.14,
+      "text": "When an employee opens that link, they register with explicit digital consent for automated monthly payroll deduction—capped by the HR credit limit to protect against mid-month resignations."
+    },
+    {
+      "start": 99.69,
+      "end": 116.64,
+      "text": "Next, they choose a non-classist meal tier tailored to either factory energy needs or corporate healthy variety, and pre-order next-day breakfast and lunch before the 8 PM cutoff."
+    },
+    {
+      "start": 124.7,
+      "end": 133.42,
+      "text": "For employees looking to lose weight, FitShift activates its AI Health & Weight-Loss Agent."
+    },
+    {
+      "start": 133.97,
+      "end": 158.02,
+      "text": "After entering weight, height, target intensity, and mandatory medical safety checks for diabetes, blood pressure, or allergies, the AI builds a safe monthly plan from standardized, calorie-verified cloud-kitchen menus under nutritionist oversight."
+    },
+    {
+      "start": 158.57,
+      "end": 176.86,
+      "text": "And with Smart Macro-Swap, employees can swap any dish—like replacing half grilled chicken with grilled fish—while the AI automatically rebalances calories without breaking the diet plan."
+    },
+    {
+      "start": 184.1,
+      "end": 203.12,
+      "text": "To solve delivery costs, FitShift uses batch delivery at two fixed daily windows to a single company drop-off point with QR-coded meal labels, cutting logistics costs by over sixty percent."
+    },
+    {
+      "start": 203.67,
+      "end": 216.26,
+      "text": "Our B2B2C revenue model combines restaurant bulk commissions, HR SaaS subscriptions, and premium AI diet plans."
+    },
+    {
+      "start": 216.81,
+      "end": 229.95,
+      "text": "With a working prototype ready, FitShift is built to launch a 90-day pilot in Egypt's industrial and corporate hubs with TIEC StartIT."
+    }
+  ]
+}
