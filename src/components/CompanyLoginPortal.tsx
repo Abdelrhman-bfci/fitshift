@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowRight, Building2, Check, ChevronRight, ClipboardCheck, Copy, Download, LayoutDashboard, Link2, LogOut, ShieldCheck, Smartphone, Store, Users, Wallet } from 'lucide-react'
+import { ArrowRight, Building2, Check, ChevronRight, ClipboardCheck, Copy, Download, LayoutDashboard, Link2, LogOut, ShieldCheck, Smartphone, Store, UserMinus, Users, Wallet } from 'lucide-react'
 import { companies, companyName, companyInvoiceRows, employeeInvoice, exportCsv, formatDate, invitationUrl, mealName, mealKitchen, money, monthLabel, monthOf, roundMoney, tierName, tiers } from '../model'
 import type { Company, CompanyCaps, Employee, Invite, Lang, Order, Policies, Tier, Translate } from '../model'
 
@@ -48,6 +48,8 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
   </div>
 
   const staff = employees.filter(employee => employee.company === company)
+  const active = staff.filter(employee => !employee.left)
+  const leavers = staff.filter(employee => employee.left)
   const caps_ = caps[company]
   const monthRows = companyInvoiceRows(orders, employees, company, invoiceMonth)
   const monthTotals = {
@@ -79,7 +81,7 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
     setCaps({ ...caps, [company!]: { ...caps_, [tier]: { ...caps_[tier], [slot]: roundMoney(next) } } })
   }
 
-  const tierSplit = tiers.map(tier => ({ tier, count: staff.filter(employee => employee.tier === tier).length }))
+  const tierSplit = tiers.map(tier => ({ tier, count: active.filter(employee => employee.tier === tier).length }))
   const kitchens = new Map<string, number>()
   orders.filter(order => order.company === company && monthOf(order.service) === invoiceMonth).forEach(order => {
     order.selections.forEach(selection => {
@@ -90,7 +92,7 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
   const kitchenRows = [...kitchens.entries()].sort((a, b) => b[1] - a[1])
   const totalMeals = roundMoney(kitchenRows.reduce((sum, [, meals]) => sum + meals, 0))
   const busiest = kitchenRows[0]
-  const average = staff.length ? roundMoney(monthTotals.deduction / staff.length) : 0
+  const average = active.length ? roundMoney(monthTotals.deduction / active.length) : 0
 
   const tabs: [Tab, string, typeof Users][] = [
     ['dashboard', t('Dashboard', 'اللوحة'), LayoutDashboard],
@@ -117,7 +119,7 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
         <input className="payroll-month" type="month" dir="ltr" aria-label={t('Dashboard month', 'شهر اللوحة')} value={invoiceMonth} onChange={event => setInvoiceMonth(event.target.value || month)}/>
       </div>
       <div className="stat-grid">
-        <div className="stat-card"><small>{t('Subscribers', 'المشتركون')}</small><strong dir="ltr">{staff.length}</strong><span>{t('on the meal benefit', 'في ميزة الوجبات')}</span></div>
+        <div className="stat-card"><small>{t('Subscribers', 'المشتركون')}</small><strong dir="ltr">{active.length}</strong><span>{leavers.length ? t(leavers.length + ' left this month', leavers.length + ' غادر هذا الشهر') : t('on the meal benefit', 'في ميزة الوجبات')}</span></div>
         <div className="stat-card"><small>{t('Orders', 'الطلبات')}</small><strong dir="ltr">{monthTotals.orders}</strong><span>{monthLabel(lang, invoiceMonth)}</span></div>
         <div className="stat-card"><small>{t('Payroll deduction', 'خصم الرواتب')}</small><strong dir="ltr">{money(t, monthTotals.deduction)}</strong><span>{t('gross', 'الإجمالي')} {money(t, monthTotals.gross)}</span></div>
         <div className="stat-card"><small>{t('Average per employee', 'المتوسط للموظف')}</small><strong dir="ltr">{money(t, average)}</strong><span>{t('this month', 'هذا الشهر')}</span></div>
@@ -168,13 +170,20 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
           const invoice = employeeInvoice(orders, company, employee.id, month)
           return <tr key={employee.id} className={selected.includes(employee.id) ? 'picked' : ''}>
             <td className="tick"><input type="checkbox" checked={selected.includes(employee.id)} onChange={() => toggle(employee.id)} aria-label={employee.name}/></td>
-            <td>{employee.name}<small dir="ltr">{employee.id}</small></td>
+            <td>{employee.name}<small dir="ltr">{employee.id}</small>{employee.left && <small className="left-pill">{t('Left', 'غادر')} {formatDate(employee.left, lang)}</small>}</td>
             <td><select value={employee.tier} aria-label={t('Tier for', 'فئة') + ' ' + employee.name} onChange={event => setTier(employee.id, event.target.value as Tier)}>{tiers.map(tier => <option key={tier} value={tier}>{tierName(t, tier)}</option>)}</select></td>
             <td><small>{formatDate(employee.joined, lang)}</small></td>
             <td>{money(t, invoice.deduction)}<small>{invoice.count} {t('meals', 'وجبة')}</small></td>
           </tr>
         })}</tbody>
       </table></div>
+      {leavers.length > 0 && <div className="leaver-note">
+        <strong><UserMinus size={16}/>{t('Left mid-month', 'غادر خلال الشهر')}</strong>
+        {leavers.map(employee => {
+          const invoice = employeeInvoice(orders, company, employee.id, month)
+          return <p key={employee.id}><b>{employee.name}</b> · <span dir="ltr">{employee.id}</span> — {t('left on', 'غادر في')} {formatDate(employee.left!, lang)}. {t('Meals up to that date', 'الوجبات حتى ذلك التاريخ')}: {invoice.count} · <b>{money(t, invoice.deduction)}</b>. {t('Deducted once in the final payroll run. Nothing after that date is billed and the subscription is not renewed.', 'تُخصم مرة واحدة في مسير الراتب الأخير. لا شيء بعد ذلك التاريخ ولا يُجدد الاشتراك.')}</p>
+        })}
+      </div>}
       {notice && <p className="success-text" role="status">{notice}</p>}
     </div>}
 

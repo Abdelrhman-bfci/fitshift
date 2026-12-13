@@ -147,14 +147,14 @@ export const defaultCaps: CompanyCaps = { nile: freshCaps(), tech: freshCaps() }
 
 /* ---------------------------------------------------------------- employees
    Fictional demo staff. No real payroll, health answers or QR transactions. */
-export type Employee = { id: string; name: string; ar: string; company: Company; tier: Tier; joined: string }
+export type Employee = { id: string; name: string; ar: string; company: Company; tier: Tier; joined: string; left?: string }
 export const seedEmployees: Employee[] = [
   { id: 'EMP-014', name: 'Nour Ali', ar: 'نور علي', company: 'nile', tier: 'Balanced', joined: '2026-09-14' },
   { id: 'EMP-021', name: 'Mahmoud Sabry', ar: 'محمود صبري', company: 'nile', tier: 'Essential', joined: '2026-09-16' },
   { id: 'EMP-033', name: 'Salma Fathy', ar: 'سلمى فتحي', company: 'nile', tier: 'Gourmet', joined: '2026-09-22' },
   { id: 'EMP-040', name: 'Karim Adel', ar: 'كريم عادل', company: 'nile', tier: 'Essential', joined: '2026-10-02' },
   { id: 'EMP-052', name: 'Hana Youssef', ar: 'هنا يوسف', company: 'nile', tier: 'Balanced', joined: '2026-10-11' },
-  { id: 'EMP-061', name: 'Tarek Nabil', ar: 'طارق نبيل', company: 'nile', tier: 'Essential', joined: '2026-10-19' },
+  { id: 'EMP-061', name: 'Tarek Nabil', ar: 'طارق نبيل', company: 'nile', tier: 'Essential', joined: '2026-10-19', left: '2026-12-09' },
   { id: 'EMP-078', name: 'Aya Mostafa', ar: 'آية مصطفى', company: 'nile', tier: 'Balanced', joined: '2026-11-03' },
   { id: 'EMP-085', name: 'Omar Hesham', ar: 'عمر هشام', company: 'nile', tier: 'Gourmet', joined: '2026-11-10' },
   { id: 'EMP-102', name: 'Dina Raafat', ar: 'دينا رأفت', company: 'tech', tier: 'Balanced', joined: '2026-09-21' },
@@ -192,6 +192,24 @@ export function companyInvoiceRows(orders: Order[], employees: Employee[], compa
   }))
 }
 
+/* ---------------------------------------------------------------- kitchens
+   Each kitchen carries its own state. A closed kitchen and a sold-out item
+   stay visible in the employee menu, so the reason is never hidden.        */
+export type KitchenState = { name: string; open: boolean; cutoff: string; soldOut: string[] }
+export const seedKitchens: KitchenState[] = [
+  { name: 'Balad Kitchen', open: false, cutoff: '20:00', soldOut: [] },
+  { name: 'Cairo Bowl', open: true, cutoff: '20:00', soldOut: ['chicken'] },
+  { name: 'Nile Grill', open: true, cutoff: '20:00', soldOut: ['salmon'] },
+]
+export const kitchenFor = (kitchens: KitchenState[], meal: Meal) => kitchens.find(entry => entry.name === mealKitchen(meal))
+export type MealState = 'open' | 'closed' | 'soldout'
+export function mealState(kitchens: KitchenState[], meal: Meal): MealState {
+  const kitchen = kitchenFor(kitchens, meal)
+  if (!kitchen || !kitchen.open) return 'closed'
+  return kitchen.soldOut.includes(meal.id) ? 'soldout' : 'open'
+}
+export const lateBatch = { slot: 'lunch' as Slot, minutes: 25, pickup: '1:55 PM' }
+
 /* ------------------------------------------------------- fictional demo data */
 function buildSeedOrders(): Order[] {
   const current = schedule(new Date())
@@ -207,6 +225,7 @@ function buildSeedOrders(): Order[] {
         if ((employeeIndex + monthIndex + dayIndex) % 4 === 3) return
         const service = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1, day)).toISOString().slice(0, 10)
         if (service > current.today) return
+        if (employee.left && service > employee.left) return
         const lunch = lunches.length ? lunches[(employeeIndex + dayIndex) % lunches.length] : baseMeals[1]
         const selections = [{ meal: breakfast, portion: 1 }, { meal: lunch, portion: 1 }]
         const gross = grossPrice(selections)
@@ -221,4 +240,36 @@ function buildSeedOrders(): Order[] {
   })
   return orders
 }
-export const seedOrders: Order[] = buildSeedOrders()
+/* One demo employee keeps ordering until the month's credit runs out, so the
+   cap state in the app is a real cap and not a mock screen.               */
+function capFill(orders: Order[]) {
+  const capped = seedEmployees.find(employee => employee.id === 'EMP-085')
+  if (!capped) return orders
+  const { subsidy, limit } = policies[capped.company]
+  const { month, today } = schedule(new Date())
+  const used = () => roundMoney(orders.filter(order => order.employeeId === capped.id && monthOf(order.service) === month).reduce((sum, order) => sum + order.deduction, 0))
+  const taken = new Set(orders.filter(order => order.employeeId === capped.id).map(order => order.service))
+  const menu = baseMeals.filter(meal => meal.tier === capped.tier)
+  const breakfast = menu.find(meal => meal.slot === 'breakfast')
+  const lunches = menu.filter(meal => meal.slot === 'lunch')
+  if (!lunches.length) return orders
+  for (let day = 1; day <= Number(today.slice(8, 10)); day += 1) {
+    const service = month + '-' + String(day).padStart(2, '0')
+    if (taken.has(service)) continue
+    const lunch = lunches[(day - 1) % lunches.length]
+    const options: Selection[][] = [
+      [...(breakfast ? [{ meal: breakfast, portion: 1 }] : []), { meal: lunch, portion: 1 }],
+      [{ meal: lunch, portion: 1 }],
+      ...(breakfast ? [[{ meal: breakfast, portion: 1 }]] : []),
+    ]
+    for (const selections of options) {
+      const gross = grossPrice(selections)
+      const deduction = net(gross, subsidy)
+      if (roundMoney(used() + deduction) > limit) continue
+      orders.push({ id: 'CAP-' + capped.id + '-' + service, company: capped.company, name: capped.name, employeeId: capped.id, consentAt: capped.joined + 'T09:00:00.000Z', service, selections, gross, deduction })
+      break
+    }
+  }
+  return orders
+}
+export const seedOrders: Order[] = capFill(buildSeedOrders())

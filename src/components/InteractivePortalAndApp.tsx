@@ -3,8 +3,8 @@ import { Building2, ChefHat, Smartphone } from 'lucide-react'
 import CompanyLoginPortal from './CompanyLoginPortal'
 import EmployeeMobileJourney from './EmployeeMobileJourney'
 import RestaurantPortal from './RestaurantPortal'
-import { baseMeals, defaultCaps, inviteFromPath, policies, schedule, seedEmployees, seedOrders, useStored } from '../model'
-import type { CompanyCaps, Employee, Invite, Lang, Meal, Order, Translate } from '../model'
+import { baseMeals, defaultCaps, inviteFromPath, policies, schedule, seedEmployees, seedKitchens, seedOrders, useStored } from '../model'
+import type { CompanyCaps, Employee, Invite, KitchenState, Lang, Meal, Order, Translate } from '../model'
 
 export default function InteractivePortalAndApp({ lang, t }: { lang: Lang; t: Translate }) {
   const [sharedInvite] = useState(inviteFromPath)
@@ -14,6 +14,7 @@ export default function InteractivePortalAndApp({ lang, t }: { lang: Lang; t: Tr
   const [caps, setCaps] = useStored<CompanyCaps>('caps', defaultCaps)
   const [employees, setEmployees] = useStored<Employee[]>('employees', seedEmployees)
   const [orders, setOrders] = useStored<Order[]>('orders', seedOrders)
+  const [kitchens] = useStored<KitchenState[]>('kitchens', seedKitchens)
   const [invite, setInvite] = useState<Invite | null>(sharedInvite)
   const [journey, setJourney] = useState(0)
   const [now, setNow] = useState(() => new Date())
@@ -44,7 +45,7 @@ export default function InteractivePortalAndApp({ lang, t }: { lang: Lang; t: Tr
       setInvite(next); setJourney(value => value + 1); setRole(1)
       requestAnimationFrame(() => document.querySelector('.roles')?.scrollIntoView({ block: 'start' }))
     }}/></div>
-    <div hidden={role !== 1}><EmployeeMobileJourney key={journey} t={t} lang={lang} invite={effectiveInvite} meals={[...baseMeals, ...customMeals]} orders={orders} month={delivery.month} employees={employees} caps={caps} delivery={delivery}
+    <div hidden={role !== 1}><EmployeeMobileJourney key={journey} t={t} lang={lang} invite={effectiveInvite} meals={[...baseMeals, ...customMeals]} orders={orders} month={delivery.month} employees={employees} caps={caps} kitchens={kitchens} delivery={delivery}
       addOrder={order => setOrders(old => [...old, order])}/></div>
     <div hidden={role !== 2}><RestaurantPortal t={t} lang={lang} meals={customMeals} setMeals={setCustomMeals}/></div>
     <p className="demo-note">{t('Sandbox · Use sample details. Changes and orders stay in this browser.', 'بيئة تجريبية · استخدم بيانات وهمية. تُحفظ التغييرات والطلبات في هذا المتصفح.')}</p>

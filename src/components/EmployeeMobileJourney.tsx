@@ -2,12 +2,12 @@ import { useMemo, useState } from 'react'
 import { CalendarDays, CircleAlert, Clock3, MapPin, Minus, Plus, QrCode, Receipt, RotateCcw, ShieldCheck, Sparkles, UserRound, Utensils, X } from 'lucide-react'
 import QRCode from 'qrcode'
 import { FitShiftMark } from './FitShiftLogo'
-import { baseMeals, companies, companyName, employeeInvoice, employeeName, formatDate, grossPrice, mealName, money, monthLabel, monthsBack, net, roundMoney, schedule, slotName, slots, slotTime, tierName } from '../model'
-import type { CompanyCaps, Employee, Invite, Lang, Meal, Order, Selection, Tier, Translate } from '../model'
+import { baseMeals, companies, companyName, employeeInvoice, employeeName, formatDate, grossPrice, kitchenFor, lateBatch, mealKitchen, mealName, mealState, money, monthLabel, monthsBack, net, roundMoney, schedule, slotName, slots, slotTime, tierName } from '../model'
+import type { CompanyCaps, Employee, Invite, KitchenState, Lang, Meal, Order, Selection, Tier, Translate } from '../model'
 
 type Props = {
   t: Translate; lang: Lang; invite: Invite; meals: Meal[]; orders: Order[]; month: string
-  employees: Employee[]; caps: CompanyCaps
+  employees: Employee[]; caps: CompanyCaps; kitchens: KitchenState[]
   delivery: ReturnType<typeof schedule>; addOrder: (order: Order) => void
 }
 type Area = 'menu' | 'orders' | 'invoices'
@@ -25,7 +25,7 @@ function QRLabel({ order, selection, t }: { order: Order; selection: Selection; 
   </div>
 }
 
-export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, month, employees, caps, delivery, addOrder }: Props) {
+export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, month, employees, caps, kitchens, delivery, addOrder }: Props) {
   const { company, policy } = invite
   const [joined, setJoined] = useState(false)
   const [area, setArea] = useState<Area>('menu')
@@ -57,12 +57,21 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
   const available = Math.max(0, roundMoney(policy.limit - used))
   const ordered = mine.some(order => order.service === delivery.service)
 
+  /* Edge states: a benefit that ended mid-month, a month whose credit is used
+     up, and kitchens that are closed or sold out of an item. */
+  const leftOn = record?.left ?? ''
+  const benefitEnded = !!leftOn && leftOn < delivery.today
+  const openPrices = allowed.filter(meal => mealState(kitchens, meal) === 'open').map(meal => meal.price ?? 0)
+  const cheapest = openPrices.length ? Math.min(...openPrices) : 0
+  const capReached = available <= 0 || (openPrices.length > 0 && available < cheapest)
+
   const cartItems: Selection[] = Object.entries(cart)
     .map(([id, portion]) => ({ meal: allowed.find(meal => meal.id === id)!, portion }))
     .filter(entry => entry.meal && entry.portion > 0)
   const gross = grossPrice(cartItems)
   const deduction = net(gross, policy.subsidy)
   const cartCount = cartItems.reduce((sum, entry) => sum + entry.portion, 0)
+  const cartBlocked = cartItems.some(entry => mealState(kitchens, entry.meal) !== 'open')
 
   const upcoming = mine.filter(order => order.service >= delivery.today).sort((a, b) => a.service.localeCompare(b.service))
   const past = mine.filter(order => order.service < delivery.today).sort((a, b) => b.service.localeCompare(a.service)).slice(0, 6)
@@ -86,7 +95,7 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
     })
   }
   function confirm() {
-    if (!cartItems.length || ordered || deduction > available) return
+    if (!cartItems.length || ordered || deduction > available || capReached || benefitEnded || cartBlocked) return
     if (schedule(new Date()).service !== delivery.service) {
       setNotice(t('The cutoff has passed. Check the updated service date and confirm again.', 'انتهى موعد الطلب. راجع تاريخ الخدمة الجديد وأكّد مجددًا.'))
       return
@@ -143,7 +152,7 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
             <span className="tier-pill">{tierName(t, tier)}</span>
           </div>
           <button type="button" className="spent" onClick={() => { setArea('invoices'); setProfile(false) }}>
-            <small>{t('This month', 'هذا الشهر')}</small>
+            <small>{capReached ? t('Cap reached', 'السقف مكتمل') : t('This month', 'هذا الشهر')}</small>
             <b dir="ltr">{money(t, spentThisMonth)}</b>
           </button>
           <button type="button" className="profile-link" onClick={() => setProfile(value => !value)} aria-label={t('Profile', 'الملف الشخصي')}><UserRound size={17}/></button>
@@ -167,8 +176,10 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
         </div>}
 
         <div className="app-body" key={area}>
+          {benefitEnded && <div className="warning" role="status"><CircleAlert size={18}/><span>{t('This benefit ended on', 'انتهت هذه الميزة في')} <b>{formatDate(leftOn, lang)}</b>. {t('No new orders can be placed. Your final invoice covers the meals up to that date and goes out once, in the final payroll run.', 'لا يمكن تقديم طلبات جديدة. فاتورتك النهائية تغطي الوجبات حتى ذلك التاريخ وتُخصم مرة واحدة في مسير الراتب الأخير.')}</span></div>}
           {area === 'menu' && <div className="form-stack">
             <div className="cutoff"><Clock3 size={17}/><span>{t('Order before 8:00 PM Cairo', 'اطلب قبل ٨ مساءً بتوقيت القاهرة')}<small>{t('Delivery', 'التسليم')} · {formatDate(delivery.service, lang)}</small></span><b dir="ltr">{digitalTime(delivery.remaining)}</b></div>
+            {capReached && !benefitEnded && <div className="warning" role="status"><CircleAlert size={18}/><span>{t('Monthly cap reached:', 'اكتمل السقف الشهري:')} <b dir="ltr">{money(t, used)}</b> {t('of', 'من')} <b dir="ltr">{money(t, policy.limit)}</b> {t('used. Ordering reopens on the 1st, and company support stops at the cap: nothing above it is deducted from your salary.', 'مستخدمة. يُفتح الطلب في أول الشهر القادم، ودعم الشركة يتوقف عند السقف: لا يُخصم من راتبك شيء فوقه.')}</span></div>}
             <div className="mode-toggle" role="group" aria-label={t('Menu mode', 'وضع القائمة')}>
               <button type="button" aria-pressed={mode === 'standard'} onClick={() => setMode('standard')}><Utensils size={14}/>{t('My tier menu', 'قائمة فئتي')}</button>
               <button type="button" aria-pressed={mode === 'health'} onClick={() => setMode('health')}><Sparkles size={14}/>{t('AI Health Mode', 'التغذية الذكية')}</button>
@@ -176,15 +187,19 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
             {mode === 'standard' ? <>
               {slots.map(slot => <div className="menu-group" key={slot}>
                 <h5>{slotName(t, slot)} <small dir="ltr">{slotTime[slot]} · max {money(t, ceilings[slot])}</small></h5>
-                {allowed.filter(meal => meal.slot === slot).map(meal => <div className="meal-row" key={meal.id}>
-                  <span><strong>{mealName(t, meal)}</strong><small>{meal.calories ? meal.calories + ' ' + t('kcal', 'ك.س') + ' · ' + meal.weight + ' ' + t('g', 'جم') : t('Nutrition pending', 'بانتظار القيم الغذائية')}</small></span>
-                  <b>{money(t, meal.price ?? 0)}</b>
-                  {cart[meal.id] ? <span className="qty">
-                    <button type="button" onClick={() => remove(meal)} aria-label={t('Remove one', 'احذف واحد')}><Minus size={13}/></button>
-                    <b dir="ltr">{cart[meal.id]}</b>
-                    <button type="button" onClick={() => add(meal)} aria-label={t('Add one', 'أضف واحد')}><Plus size={13}/></button>
-                  </span> : <button type="button" className="add-meal" onClick={() => add(meal)}><Plus size={13}/>{t('Add', 'أضف')}</button>}
-                </div>)}
+                {allowed.filter(meal => meal.slot === slot).map(meal => {
+                  const state = mealState(kitchens, meal)
+                  return <div className={state === 'open' ? 'meal-row' : 'meal-row off'} key={meal.id}>
+                    <span><strong>{mealName(t, meal)}</strong><small>{meal.calories ? meal.calories + ' ' + t('kcal', 'ك.س') + ' · ' + meal.weight + ' ' + t('g', 'جم') + ' · ' : t('Nutrition pending', 'بانتظار القيم الغذائية') + ' · '}{mealKitchen(meal)}</small></span>
+                    <b>{money(t, meal.price ?? 0)}</b>
+                    {state !== 'open' ? <span className={state === 'closed' ? 'stock-pill closed' : 'stock-pill'}>{state === 'closed' ? t('Kitchen closed', 'المطبخ مغلق') : t('Sold out', 'نفد')}</span>
+                      : cart[meal.id] ? <span className="qty">
+                        <button type="button" onClick={() => remove(meal)} aria-label={t('Remove one', 'احذف واحد')}><Minus size={13}/></button>
+                        <b dir="ltr">{cart[meal.id]}</b>
+                        <button type="button" onClick={() => add(meal)} aria-label={t('Add one', 'أضف واحد')}><Plus size={13}/></button>
+                      </span> : <button type="button" className="add-meal" onClick={() => add(meal)}><Plus size={13}/>{t('Add', 'أضف')}</button>}
+                  </div>
+                })}
                 {!allowed.some(meal => meal.slot === slot) && <p className="app-fine">{t('Nothing in your tier fits this window today.', 'لا يوجد صنف في فئتك لهذا الموعد اليوم.')}</p>}
               </div>)}
               <p className="app-fine">{t('Only items inside your tier and under its ceilings appear here.', 'تظهر هنا فقط أصناف فئتك وداخل سقوفها.')}</p>
@@ -229,10 +244,11 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
             {notice && <p className="warning" role="status">{notice}</p>}
             {ordered && <p className="warning">{t('You already have an order for this service date.', 'لديك طلب لهذا التاريخ بالفعل.')}</p>}
             {deduction > available && <p className="warning">{t('This order exceeds the remaining monthly credit.', 'هذا الطلب يتجاوز الرصيد الشهري المتبقي.')}</p>}
+            {cartBlocked && <p className="warning">{t('A kitchen on this order is closed or sold out. Remove that item to confirm.', 'مطبخ في هذا الطلب مغلق أو صنفه نفد. احذف الصنف للتأكيد.')}</p>}
             <div className="cart-bar">
               <span><strong>{cartCount} {cartCount === 1 ? t('item', 'صنف') : t('items', 'أصناف')}</strong><small>{t('Billed on your monthly invoice', 'تُضاف إلى فاتورتك الشهرية')}</small></span>
               <b dir="ltr">{money(t, deduction)}</b>
-              <button type="button" className="button primary" disabled={!cartItems.length || ordered || deduction > available} onClick={confirm}>{t('Confirm', 'تأكيد')}<QrCode size={15}/></button>
+              <button type="button" className="button primary" disabled={!cartItems.length || ordered || deduction > available || capReached || benefitEnded || cartBlocked} onClick={confirm}>{t('Confirm', 'تأكيد')}<QrCode size={15}/></button>
             </div>
           </div>}
 
@@ -240,6 +256,12 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
             <div className="pickup-card">
               <span className="role-icon"><MapPin size={18}/></span>
               <div><strong>{t('Company pickup point', 'نقطة استلام الشركة')}</strong><small>{t('One drop-off, batched twice a day, a QR per meal.', 'نقطة واحدة، دفعتان يوميًا، ورمز لكل وجبة.')}</small></div>
+            </div>
+            <div className="batch-card">
+              <div className="batch-head"><strong>{t('Today’s batches', 'دفعات اليوم')}</strong><span>{formatDate(delivery.today, lang)}</span></div>
+              <div className="batch-row"><span>{slotName(t, 'breakfast')} · <span dir="ltr">{slotTime.breakfast}</span></span><b className="ok">{t('Delivered on time', 'سُلّمت في الموعد')}</b></div>
+              <div className="batch-row late"><span>{slotName(t, lateBatch.slot)} · <span dir="ltr">{slotTime[lateBatch.slot]}</span></span><b>{t('Running late', 'متأخرة')} +{lateBatch.minutes} {t('min', 'دقيقة')}</b></div>
+              <small>{t('The kitchen confirmed the delay and the site pickup moved to', 'أكد المطبخ التأخير وتحرك الاستلام في الموقع إلى')} <b dir="ltr">{lateBatch.pickup}</b>. {t('Every order in that batch sees the same new time.', 'كل طلب في تلك الدفعة يرى نفس الموعد الجديد.')}</small>
             </div>
             {upcoming.length ? upcoming.map(order => <div className="order-card" key={order.id}>
               <div className="order-head">
