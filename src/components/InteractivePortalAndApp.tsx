@@ -34,7 +34,7 @@ export default function InteractivePortalAndApp({ lang, t }: { lang: Lang; t: Tr
   return <section className="section portal-section" id="portal"><div className="shell">
     <div className="section-intro centered"><span className="eyebrow">{t('INTERACTIVE MVP', 'نموذج أولي تفاعلي')}</span>
       <h2>{t('One platform. Three perspectives.', 'منصة واحدة. ثلاث وجهات نظر.')}</h2>
-      <p>{t('Set a company policy, place an employee order, then see it reach the kitchen.', 'اضبط سياسة الشركة، وقدّم طلب موظف، وشاهد وصوله إلى المطبخ.')}</p>
+      <p>{t('One working demo, from the HR invite and consent to payroll export and QR pickup, with the policy rules, the nutrition screen and the AI portion maths in the same flow. Set a policy, place an order, then see it reach the kitchen.', 'عرض تجريبي كامل، من دعوة الشركة والموافقة إلى تصدير الرواتب والاستلام بالرمز، مع منطق السياسات وفحص التغذية وحساب الحصص في نفس المسار. اضبط السياسة، وقدّم الطلب، وشاهد وصوله إلى المطبخ.')}</p>
     </div>
     <div className="roles" role="group" aria-label={t('Choose a role', 'اختر دورًا')}>
       {tabs.map(([Icon, title, desc], i) => <button type="button" key={i} aria-pressed={role === i} onClick={() => setRole(i)}><span className="role-icon"><Icon size={22}/></span><span><strong>{title}</strong><small>{desc}</small></span></button>)}

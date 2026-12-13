@@ -17,8 +17,8 @@ const STEPS = [
     ar: ['اطلب قبل ٨ مساءً', 'اختيار الفئة والإفطار والغداء لبكرة، مع خطة التغذية الذكية لو عايز ينزل وزنه.'],
   },
   {
-    en: ['One pickup, batched', 'Two delivery windows a day to a single point, every meal labelled with its own QR.'],
-    ar: ['تسليم مجمّع', 'موعدين توصيل في اليوم لنقطة واحدة، وكل وجبة عليها كود QR.'],
+    en: ['One pickup, batched', 'Two delivery windows a day to a single point, every meal labelled with its own QR, and the same batch pattern repeated site by site.'],
+    ar: ['تسليم مجمّع', 'موعدين توصيل في اليوم لنقطة واحدة، وكل وجبة عليها كود QR، ونفس النموذج يتكرر موقع بعد موقع.'],
   },
 ]
 

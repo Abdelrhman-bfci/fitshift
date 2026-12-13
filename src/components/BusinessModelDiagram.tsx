@@ -11,7 +11,7 @@ export default function BusinessModelDiagram({ t }: { t: Translate }) {
   return <section className="section model-section" id="business"><div className="shell">
     <div className="section-intro"><span className="eyebrow">{t('BUSINESS MODEL', 'نموذج الأعمال')}</span>
       <h2>{t('How FitShift makes money', 'كيف يحقق FitShift الإيرادات')}</h2>
-      <p>{t('Employers coordinate the benefit, employees choose meals, and kitchens fulfill a single batch per site and window.', 'تدير الشركات الميزة، ويختار الموظفون الوجبات، وتجهّز المطاعم دفعة واحدة لكل موقع وموعد.')}</p>
+      <p>{t('Employers coordinate the benefit, employees choose meals, and kitchens fulfill a single batch per site and window. Three streams share that one flow, and delivery cost gets proven in the pilot.', 'تدير الشركات الميزة، ويختار الموظفون الوجبات، وتجهّز المطاعم دفعة واحدة لكل موقع وموعد. ثلاثة مصادر دخل تتقاسم هذا المسار، وتُختبر تكلفة التوصيل في التجربة.')}</p>
     </div>
     <div className="diagram">
       <div className="diagram-node"><div className="role-icon"><Building2 size={24}/></div><h3>{t('Companies & Employees', 'الشركات والموظفون')}</h3><p>{t('Subsidy, consent and pre-orders', 'الدعم والموافقة والطلبات المسبقة')}</p></div>
