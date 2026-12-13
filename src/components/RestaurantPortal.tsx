@@ -155,8 +155,11 @@ export default function RestaurantPortal({ t, lang, batchDates, orders, meals, s
           <button type="button" aria-pressed={scanLang === 'ara'} onClick={() => setScanLang('ara')} disabled={busy}>عربي</button>
           <button type="button" className="sample" disabled={busy} onClick={async () => {
             try {
-              const blob = await fetch('/demo/menu-' + scanLang + '.png').then(response => response.blob())
-              await scan(new File([blob], 'sample-menu-' + scanLang + '.png', { type: 'image/png' }))
+              const file = scanLang === 'ara' ? 'menu-ar.png' : 'menu-en.png'
+              const response = await fetch('/demo/' + file)
+              if (!response.ok) throw new Error('sample missing')
+              const blob = await response.blob()
+              await scan(new File([blob], file, { type: 'image/png' }))
             } catch {
               setScanError(t('The sample photo could not be loaded.', 'تعذر تحميل الصورة النموذجية.'))
             }
