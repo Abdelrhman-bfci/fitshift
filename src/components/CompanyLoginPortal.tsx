@@ -183,7 +183,7 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
               <span>{row.kitchen}</span>
               <b dir="ltr">{Number(row.meals.toFixed(2))}</b>
               <b dir="ltr">{money(t, row.value)}</b>
-              <span className={row.open > 0 ? 'settle-state due' : 'settle-state'}>{row.open > 0 ? t('In this week’s payout', 'في دفعة هذا الأسبوع') : t('Paid out', 'مدفوعة')}</span>
+              <span className={row.open > 0 ? 'settle-state due' : 'settle-state'}>{row.open > 0 ? money(t, row.open) + ' ' + t('due this week', 'مستحقة هذا الأسبوع') : t('Settled', 'مسددة')}</span>
             </div>)}
             <div className="settle-row total"><span>{t('Total', 'الإجمالي')}</span><b dir="ltr">{Number(settlements.reduce((sum, row) => sum + row.meals, 0).toFixed(2))}</b><b dir="ltr">{money(t, kitchensOwed)}</b><span/></div>
           </div> : <p className="empty">{t('No meals billed in this month yet.', 'لا توجد وجبات مفوترة في هذا الشهر بعد.')}</p>}
@@ -205,7 +205,7 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
             <div><small>{t('Payroll recovers', 'يسترد من الرواتب')}</small><strong dir="ltr">{money(t, monthTotals.deduction)}</strong></div>
             <div><small>{t('Kitchens receive', 'تستلم المطابخ')}</small><strong dir="ltr">{money(t, kitchensOwed)}</strong></div>
           </div>
-          <p className="app-fine">{t('Company share plus payroll deductions equal the gross order value, and that gross is what the kitchens are owed before the commission agreed in each kitchen contract.', 'حصة الشركة زائد خصومات الرواتب تساوي قيمة الطلبات، وهي ما تستحقه المطابخ قبل العمولة المتفق عليها في عقد كل مطبخ.')}</p>
+          <p className="app-fine">{t('A meal confirmed for tomorrow lands in the open cycle, so that kitchen moves to due this week. Company share plus payroll deductions equal the gross order value, and that gross is what the kitchens are owed before the commission agreed in each kitchen contract.', 'حصة الشركة زائد خصومات الرواتب تساوي قيمة الطلبات، وهي ما تستحقه المطابخ قبل العمولة المتفق عليها في عقد كل مطبخ.')}</p>
         </div>
       </div>
       <p className="app-fine">{t('Fictional demo data stored in this browser. No real invoice, payout or payroll file is created.', 'بيانات تجريبية وهمية محفوظة في هذا المتصفح. لا تُنشأ فاتورة أو دفعة أو ملف رواتب حقيقي.')}</p>
