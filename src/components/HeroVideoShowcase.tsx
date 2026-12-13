@@ -109,7 +109,7 @@ export default function HeroVideoShowcase({ t, lang }: { t: Translate; lang: 'en
           <div className="movie-header"><span><Film size={16}/>{t('FitShift product walkthrough · Egyptian Arabic audio', 'جولة في FitShift · تعليق بالمصري')}</span><b dir="ltr">{timeLabel(duration)}</b></div>
           <div className={'movie-stage' + (playing ? ' playing' : '')}>
             <div className="radar" aria-hidden="true"><i/><i/><i/></div>
-            <div className="movie-kicker"><i/>{String(active + 1).padStart(2, '0')} / 05 <span>·</span> {t(CHAPTERS[active][0], CHAPTERS[active][1])}</div>
+            <div className="movie-kicker"><i/><bdi dir="ltr">{String(active + 1).padStart(2, '0')} / 05</bdi> <span>·</span> {t(CHAPTERS[active][0], CHAPTERS[active][1])}</div>
             <Scene index={active} t={t}/>
             <div className="subtitle-box">{error ? t('Narration could not play. Try Play again.', 'تعذر تشغيل التعليق. حاول مجددًا.') : started && subtitle ? <span>{subtitle}</span> : <small>{t('FITSHIFT / PRODUCT DEMO', 'FITSHIFT / عرض المنتج')}</small>}</div>
           </div>
