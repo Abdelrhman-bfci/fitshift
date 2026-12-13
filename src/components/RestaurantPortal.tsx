@@ -25,6 +25,7 @@ function parseMenu(text: string) {
     if (!price || price < 5 || price > 2000) return
     const name = match[1]
       .replace(/\s*(EGP|LE|L\.E\.?|ج\.م\.?|جنيه|ريال)\s*\.?$/i, '')
+      .replace(/\s+\d{0,2}\s*[جم]\.?\s*م?\.?$/u, '')
       .replace(/[^\p{L}\p{N} &'’\-]/gu, ' ').replace(/\s+/g, ' ').trim()
     if (name.length < 3) return
     const slot: Slot = /فطار|فطور|breakfast|egg|فول|بيض|لبن|toast/i.test(line) ? 'breakfast' : 'lunch'
