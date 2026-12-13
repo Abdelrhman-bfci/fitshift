@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { CalendarDays, CircleAlert, Clock3, MapPin, Minus, Plus, QrCode, Receipt, RotateCcw, ShieldCheck, Sparkles, UserRound, Utensils, X } from 'lucide-react'
 import QRCode from 'qrcode'
 import { FitShiftMark } from './FitShiftLogo'
-import { baseMeals, companies, companyName, employeeInvoice, formatDate, grossPrice, mealName, money, monthLabel, monthsBack, net, roundMoney, schedule, slotName, slots, slotTime, tierName } from '../model'
+import { baseMeals, companies, companyName, employeeInvoice, employeeName, formatDate, grossPrice, mealName, money, monthLabel, monthsBack, net, roundMoney, schedule, slotName, slots, slotTime, tierName } from '../model'
 import type { CompanyCaps, Employee, Invite, Lang, Meal, Order, Selection, Tier, Translate } from '../model'
 
 type Props = {
@@ -139,7 +139,7 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
         <header className="app-head">
           <button type="button" className="avatar" onClick={() => setProfile(value => !value)} aria-expanded={profile} aria-label={t('Open profile', 'افتح الملف الشخصي')}>{initials}</button>
           <div className="who">
-            <strong>{name.trim() || record?.name || t('Employee', 'موظف')}</strong>
+            <strong>{record ? employeeName(t, record) : name.trim() || t('Employee', 'موظف')}</strong>
             <span className="tier-pill">{tierName(t, tier)}</span>
           </div>
           <button type="button" className="spent" onClick={() => { setArea('invoices'); setProfile(false) }}>
@@ -150,7 +150,7 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
         </header>
 
         {profile && <div className="profile-sheet">
-          <div className="profile-head"><strong>{record ? record.name : name.trim()}</strong><button type="button" className="icon-button" onClick={() => setProfile(false)} aria-label={t('Close profile', 'إغلاق')}><X size={15}/></button></div>
+          <div className="profile-head"><strong>{record ? employeeName(t, record) : name.trim()}</strong><button type="button" className="icon-button" onClick={() => setProfile(false)} aria-label={t('Close profile', 'إغلاق')}><X size={15}/></button></div>
           <dl>
             <div><dt>{t('Employee ID', 'رقم الموظف')}</dt><dd dir="ltr">{normalizedEmployee}</dd></div>
             <div><dt>{t('Company', 'الشركة')}</dt><dd>{companyName(t, company)}</dd></div>

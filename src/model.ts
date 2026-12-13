@@ -94,7 +94,7 @@ export function schedule(now: Date) {
 }
 
 export function formatDate(date: string, lang: Lang) {
-  return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG' : 'en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' }).format(new Date(date))
+  return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' }).format(new Date(date))
 }
 
 export function inviteFromPath(): Invite | null {
@@ -172,7 +172,7 @@ export function monthsBack(current: string, count = 4) {
   return Array.from({ length: count }, (_, index) => new Date(Date.UTC(year, month - 1 - index, 1)).toISOString().slice(0, 7))
 }
 export function monthLabel(lang: Lang, month: string) {
-  return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG' : 'en-GB', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(new Date(month + '-01T00:00:00Z'))
+  return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(new Date(month + '-01T00:00:00Z'))
 }
 export type InvoiceLine = { order: Order }
 export function employeeInvoice(orders: Order[], company: Company, employeeId: string, month: string) {
