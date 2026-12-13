@@ -159,7 +159,7 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
             <span className="tier-pill">{tierName(t, tier)}</span>
           </div>
           <button type="button" className="spent" onClick={() => { setArea('invoices'); setProfile(false) }}>
-            <small>{capReached ? t('Wallet used up', 'انتهت المحفظة') : t('Wallet balance', 'رصيد المحفظة')}</small>
+            <small>{capReached ? t('Credit used up', 'انتهى الرصيد') : t('Credit left this month', 'المتبقي من رصيد الشهر')}</small>
             <b dir="ltr">{money(t, walletBalance)}</b>
           </button>
           <button type="button" className="profile-link" onClick={() => setProfile(value => !value)} aria-label={t('Profile', 'الملف الشخصي')}><UserRound size={17}/></button>
@@ -176,7 +176,7 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
             <div><dt>{t('Company support', 'دعم الشركة')}</dt><dd dir="ltr">{policy.subsidy}%</dd></div>
             <div><dt>{t('Monthly ceiling', 'السقف الشهري')}</dt><dd>{money(t, policy.limit)}</dd></div>
             <div><dt>{t('Spent this month', 'المصروف هذا الشهر')}</dt><dd>{money(t, toDate.gross)}</dd></div>
-            <div><dt>{t('Wallet balance', 'رصيد المحفظة')}</dt><dd>{money(t, walletBalance)}</dd></div>
+            <div><dt>{t('Credit left this month', 'المتبقي من رصيد الشهر')}</dt><dd>{money(t, walletBalance)}</dd></div>
             <div><dt>{t('Consent signed', 'توقيع الموافقة')}</dt><dd dir="ltr">{consentAt ? consentAt.slice(0, 10) : '—'}</dd></div>
           </dl>
           <p className="app-fine">{record ? t('Tier set by HR. Ask them to change it.', 'الفئة تحددها الموارد البشرية. اطلب منهم تغييرها.') : t('No HR record for this ID, so the company default applies.', 'لا يوجد سجل لهذا الرقم، لذلك تُطبق الفئة الافتراضية.')}</p>
@@ -191,7 +191,7 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
               <b>{kitchen.name}</b>
               <small><span dir="ltr">{kitchen.cutoff}</span> · {formatDate(kitchenService(kitchen, now), lang)}</small>
             </span>)}</div>
-            {capReached && !benefitEnded && <div className="warning" role="status"><CircleAlert size={18}/><span>{t('Wallet used up:', 'انتهت المحفظة:')} <b dir="ltr">{money(t, used)}</b> {t('of', 'من')} <b dir="ltr">{money(t, policy.limit)}</b> {t('spent. It reloads on the 1st with the company support and your payroll share, and nothing is charged beyond the ceiling.', 'مصروفة. تُشحن في أول الشهر بدعم الشركة وحصتك من الراتب، ولا يُخصم شيء فوق السقف.')}</span></div>}
+            {capReached && !benefitEnded && <div className="warning" role="status"><CircleAlert size={18}/><span>{t('Credit used up:', 'انتهى الرصيد:')} <b dir="ltr">{money(t, used)}</b> {t('of', 'من')} <b dir="ltr">{money(t, policy.limit)}</b> {t('used of your monthly credit. It resets next month, and nothing is charged beyond the ceiling.', 'مستخدمة من رصيد الشهر. يتجدد الشهر القادم، ولا يُخصم شيء فوق السقف.')}</span></div>}
             <div className="mode-toggle" role="group" aria-label={t('Menu mode', 'وضع القائمة')}>
               <button type="button" aria-pressed={mode === 'standard'} onClick={() => setMode('standard')}><Utensils size={14}/>{t('My tier menu', 'قائمة فئتي')}</button>
               <button type="button" aria-pressed={mode === 'health'} onClick={() => setMode('health')}><Sparkles size={14}/>{t('AI Health Mode', 'التغذية الذكية')}</button>
@@ -258,7 +258,7 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
             {gross > available && <p className="warning">{t('This order is larger than the wallet balance left.', 'هذا الطلب أكبر من رصيد المحفظة المتبقي.')}</p>}
             {cartBlocked && <p className="warning">{t('A kitchen on this order is closed or sold out. Remove that item to confirm.', 'مطبخ في هذا الطلب مغلق أو صنفه نفد. احذف الصنف للتأكيد.')}</p>}
             <div className="cart-bar">
-              <span><strong>{cartCount} {cartCount === 1 ? t('item', 'صنف') : t('items', 'أصناف')}</strong><small>{t('Spent from your wallet', 'يُخصم من محفظتك')}</small></span>
+              <span><strong>{cartCount} {cartCount === 1 ? t('item', 'صنف') : t('items', 'أصناف')}</strong><small>{t('Deducted from salary at month end', 'يُخصم من الراتب نهاية الشهر')}</small></span>
               <b dir="ltr">{money(t, gross)}</b>
               <button type="button" className="button primary" disabled={!cartItems.length || ordered || gross > available || capReached || benefitEnded || cartBlocked} onClick={confirm}>{t('Confirm', 'تأكيد')}<QrCode size={15}/></button>
             </div>
@@ -297,12 +297,12 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
               <div className="invoice-card-head"><span><Receipt size={16}/>{t('This month to date', 'الشهر حتى اليوم')}</span><strong>{monthLabel(lang, month)}</strong></div>
               <dl>
                 <div><dt>{t('Meals', 'الوجبات')}</dt><dd dir="ltr">{toDate.count}</dd></div>
-                <div><dt>{t('Spent from the wallet', 'المصروف من المحفظة')}</dt><dd dir="ltr">{money(t, toDate.gross)}</dd></div>
+                <div><dt>{t('Meal value this month', 'قيمة وجبات الشهر')}</dt><dd dir="ltr">{money(t, toDate.gross)}</dd></div>
                 <div><dt>{t('Funded by the company', 'الممول من الشركة')} · {policy.subsidy}%</dt><dd dir="ltr">{money(t, toDate.support)}</dd></div>
-                <div><dt>{t('Funded by your payroll share', 'الممول من حصتك')}</dt><dd dir="ltr">{money(t, toDate.share)}</dd></div>
-                <div className="strong"><dt>{t('Wallet balance left', 'رصيد المحفظة المتبقي')}</dt><dd dir="ltr">{money(t, toDate.balance)}</dd></div>
+                <div><dt>{t('Deducted from your salary at month end', 'يُخصم من راتبك نهاية الشهر')}</dt><dd dir="ltr">{money(t, toDate.share)}</dd></div>
+                <div className="strong"><dt>{t('Credit left this month', 'المتبقي من رصيد الشهر')}</dt><dd dir="ltr">{money(t, toDate.balance)}</dd></div>
               </dl>
-              <small>{t('Loaded on the 1st and spent down. This is a record of what you spent, not a future charge.', 'تُشحن أول الشهر وتُصرف. هذا سجل لما أنفقته، وليس خصمًا مستقبليًا.')}</small>
+              <small>{t('Your share is deducted from your salary at the end of the month. Nothing is paid in advance.', 'تُخصم حصتك من راتبك في نهاية الشهر. لا يُدفع شيء مقدمًا.')}</small>
             </div>
             <div className="inquire">
               <h5 className="area-title"><CalendarDays size={15}/>{t('Ask about another month', 'اسأل عن شهر آخر')}</h5>
@@ -323,7 +323,7 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
               </div> : <p className="app-fine">{t('No meals billed in this month.', 'لا توجد وجبات مفوترة في هذا الشهر.')}</p>)}
               {asked && <div className="checkout-total"><span>{t('Deducted from payroll', 'يُخصم من الراتب')}<small>{monthLabel(lang, askedMonth)} · {companyName(t, company)}</small></span><b>{money(t, asked.deduction)}</b></div>}
             </div>
-            <p className="app-fine">{t('If your company does not take the up-front payroll deduction, you top up your own wallet instead; the company support is still collected at the start of the month. Every figure here is fictional demo data stored in this browser.', 'إذا لم تعتمد شركتك الخصم المقدم من الراتب، تشحن محفظتك بنفسك، ويبقى دعم الشركة محصلًا في بداية الشهر. كل رقم هنا بيانات تجريبية وهمية محفوظة في هذا المتصفح.')}</p>
+            <p className="app-fine">{t('Your credit is what you can order this month. Whatever you spend is deducted from your salary at month end, never in advance. Every figure here is fictional demo data stored in this browser.', 'رصيدك هو ما يمكنك طلبه هذا الشهر. ما تنفقه يُخصم من راتبك في نهاية الشهر، وليس مقدمًا. كل رقم هنا بيانات تجريبية وهمية محفوظة في هذا المتصفح.')}</p>
           </div>}
         </div>
 
