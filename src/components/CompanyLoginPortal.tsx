@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { ArrowRight, Building2, CalendarDays, Check, ChevronRight, ClipboardCheck, Copy, Download, LayoutDashboard, Link2, LogOut, ShieldCheck, Smartphone, Store, Users, Wallet } from 'lucide-react'
-import { companies, companyName, companyInvoiceRows, employeeInvoice, exportCsv, formatDate, invitationUrl, kitchenSettlements, mealName, mealKitchen, money, monthLabel, monthOf, roundMoney, schedule, tierName, tiers, weekCycle, weekRange } from '../model'
+import { ArrowRight, Building2, Check, ChevronRight, ClipboardCheck, Copy, Download, LayoutDashboard, Link2, LogOut, ShieldCheck, Smartphone, Store, Users, Wallet } from 'lucide-react'
+import { companies, companyName, companyInvoiceRows, employeeInvoice, exportCsv, formatDate, invitationUrl, mealName, mealKitchen, money, monthLabel, monthOf, roundMoney, tierName, tiers } from '../model'
 import type { Company, CompanyCaps, Employee, Invite, Lang, Order, Policies, Tier, Translate } from '../model'
 
 type Props = {
@@ -10,7 +10,7 @@ type Props = {
   orders: Order[]; month: string; openInvite: (invite: Invite) => void
 }
 
-type Tab = 'dashboard' | 'money' | 'employees' | 'tiers' | 'invoices' | 'invite'
+type Tab = 'dashboard' | 'employees' | 'tiers' | 'invoices' | 'invite'
 
 export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, setCaps, employees, setEmployees, orders, month, openInvite }: Props) {
   const [company, setCompany] = useState<Company | null>(null)
@@ -92,21 +92,8 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
   const busiest = kitchenRows[0]
   const average = staff.length ? roundMoney(monthTotals.deduction / staff.length) : 0
 
-  /* Money tab: the month splits into what the company pays and what payroll
-     recovers, and that total is what the kitchens are owed, paid weekly. */
-  const companyShare = roundMoney(monthTotals.gross - monthTotals.deduction)
-  const settlements = kitchenSettlements(orders, company, invoiceMonth)
-  const kitchensOwed = roundMoney(settlements.reduce((sum, row) => sum + row.value, 0))
-  const openCycle = weekCycle(schedule(new Date()).today)
-  const openWeek = weekRange(openCycle)
-  const invoiceIssue = (() => {
-    const [year, monthNumber] = invoiceMonth.split('-').map(Number)
-    return new Date(Date.UTC(year, monthNumber, 1)).toISOString().slice(0, 7)
-  })()
-
   const tabs: [Tab, string, typeof Users][] = [
     ['dashboard', t('Dashboard', 'اللوحة'), LayoutDashboard],
-    ['money', t('Money', 'المال'), Wallet],
     ['employees', t('Employees', 'الموظفون'), Users],
     ['tiers', t('Tiers & caps', 'الفئات والسقوف'), ShieldCheck],
     ['invoices', t('Invoices', 'الفواتير'), ClipboardCheck],
@@ -162,53 +149,6 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
         </div>
       </div>
       <p className="app-fine">{t('Figures follow the month above and update the moment you change a tier or place an order.', 'الأرقام تتبع الشهر المحدد وتتحدث فور تغيير فئة أو تسجيل طلب.')}</p>
-    </div>}
-
-    {tab === 'money' && <div className="inner-panel">
-      <div className="panel-title"><h4><Wallet size={18}/>{t('Money & settlement', 'المال والتسوية')}</h4>
-        <input className="payroll-month" type="month" dir="ltr" aria-label={t('Settlement month', 'شهر التسوية')} value={invoiceMonth} onChange={event => setInvoiceMonth(event.target.value || month)}/>
-      </div>
-      <div className="stat-grid">
-        <div className="stat-card"><small>{t('Gross order value', 'قيمة الطلبات')}</small><strong dir="ltr">{money(t, monthTotals.gross)}</strong><span>{monthTotals.orders} {t('meals billed', 'وجبة مفوترة')}</span></div>
-        <div className="stat-card"><small>{t('Company share', 'حصة الشركة')}</small><strong dir="ltr">{money(t, companyShare)}</strong><span>{t('owed by the company this month', 'مستحقة على الشركة هذا الشهر')}</span></div>
-        <div className="stat-card"><small>{t('Employee deductions', 'خصومات الموظفين')}</small><strong dir="ltr">{money(t, monthTotals.deduction)}</strong><span>{t('recovered through payroll', 'تُسترد من الرواتب')}</span></div>
-        <div className="stat-card"><small>{t('Kitchens payable', 'مستحقات المطابخ')}</small><strong dir="ltr">{money(t, kitchensOwed)}</strong><span>{t('paid weekly, before commission', 'تُدفع أسبوعيًا قبل العمولة')}</span></div>
-      </div>
-      <div className="dash-split">
-        <div className="dash-block">
-          <h4><Store size={16}/>{t('What each kitchen is owed', 'مستحقات كل مطبخ')}</h4>
-          {settlements.length ? <div className="settle-table">
-            <div className="settle-head"><span>{t('Kitchen', 'المطبخ')}</span><span>{t('Meals', 'الوجبات')}</span><span>{t('Order value', 'قيمة الطلبات')}</span><span>{t('Settlement', 'التسوية')}</span></div>
-            {settlements.map(row => <div className="settle-row" key={row.kitchen}>
-              <span>{row.kitchen}</span>
-              <b dir="ltr">{Number(row.meals.toFixed(2))}</b>
-              <b dir="ltr">{money(t, row.value)}</b>
-              <span className={row.open > 0 ? 'settle-state due' : 'settle-state'}>{row.open > 0 ? t('In this week’s payout', 'في دفعة هذا الأسبوع') : t('Paid out', 'مدفوعة')}</span>
-            </div>)}
-            <div className="settle-row total"><span>{t('Total', 'الإجمالي')}</span><b dir="ltr">{Number(settlements.reduce((sum, row) => sum + row.meals, 0).toFixed(2))}</b><b dir="ltr">{money(t, kitchensOwed)}</b><span/></div>
-          </div> : <p className="empty">{t('No meals billed in this month yet.', 'لا توجد وجبات مفوترة في هذا الشهر بعد.')}</p>}
-        </div>
-        <div className="dash-block">
-          <h4><CalendarDays size={16}/>{t('Payment rhythm', 'دورة السداد')}</h4>
-          <div className="rhythm-row">
-            <span className="role-icon"><Store size={17}/></span>
-            <div><strong>{t('Kitchens: every week', 'المطابخ: كل أسبوع')}</strong>
-              <p>{t('Each week’s delivered meals are paid in that week’s payout run. The open cycle runs', 'تُدفع وجبات كل أسبوع في دفعة ذلك الأسبوع. الدورة المفتوحة من')} <span dir="ltr">{formatDate(openWeek.start, lang)} – {formatDate(openWeek.end, lang)}</span>.</p></div>
-          </div>
-          <div className="rhythm-row">
-            <span className="role-icon"><Building2 size={17}/></span>
-            <div><strong>{t('Company: once a month', 'الشركة: مرة كل شهر')}</strong>
-              <p>{t('One invoice per month, issued on', 'فاتورة واحدة شهريًا تصدر في')} <span dir="ltr">{formatDate(invoiceIssue + '-01', lang)}</span> {t('for', 'عن')} {monthLabel(lang, invoiceMonth)}, {t('then settled from the following payroll run.', 'ثم تُسدد من مسير الرواتب التالي.')}</p></div>
-          </div>
-          <div className="rhythm-split">
-            <div><small>{t('Company pays', 'تدفع الشركة')}</small><strong dir="ltr">{money(t, companyShare)}</strong></div>
-            <div><small>{t('Payroll recovers', 'يسترد من الرواتب')}</small><strong dir="ltr">{money(t, monthTotals.deduction)}</strong></div>
-            <div><small>{t('Kitchens receive', 'تستلم المطابخ')}</small><strong dir="ltr">{money(t, kitchensOwed)}</strong></div>
-          </div>
-          <p className="app-fine">{t('Company share plus payroll deductions equal the gross order value, and that gross is what the kitchens are owed before the commission agreed in each kitchen contract.', 'حصة الشركة زائد خصومات الرواتب تساوي قيمة الطلبات، وهي ما تستحقه المطابخ قبل العمولة المتفق عليها في عقد كل مطبخ.')}</p>
-        </div>
-      </div>
-      <p className="app-fine">{t('Fictional demo data stored in this browser. No real invoice, payout or payroll file is created.', 'بيانات تجريبية وهمية محفوظة في هذا المتصفح. لا تُنشأ فاتورة أو دفعة أو ملف رواتب حقيقي.')}</p>
     </div>}
 
     {tab === 'employees' && <div className="inner-panel">

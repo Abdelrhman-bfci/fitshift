@@ -192,38 +192,6 @@ export function companyInvoiceRows(orders: Order[], employees: Employee[], compa
   }))
 }
 
-/* ------------------------------------------------------------- settlements
-   Kitchens are paid weekly for the meals delivered that week; the company is
-   invoiced once a month. The kitchen figure is the meal value, before the
-   FitShift commission agreed in each kitchen's contract: no rate is invented
-   here because none is set in the demo.                                     */
-const sundayEpoch = Date.UTC(2026, 0, 4)
-export const weekCycle = (date: string) => Math.floor((Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10))) - sundayEpoch) / 604800000)
-export function weekRange(cycle: number) {
-  const start = new Date(sundayEpoch + cycle * 604800000).toISOString().slice(0, 10)
-  const end = new Date(sundayEpoch + (cycle + 1) * 604800000 - 86400000).toISOString().slice(0, 10)
-  return { start, end }
-}
-export type KitchenSettlement = { kitchen: string; meals: number; value: number; paid: number; open: number }
-export function kitchenSettlements(orders: Order[], company: Company, month: string) {
-  const openCycle = weekCycle(schedule(new Date()).today)
-  const rows = new Map<string, KitchenSettlement>()
-  orders.filter(order => order.company === company && monthOf(order.service) === month).forEach(order => {
-    const cycle = weekCycle(order.service)
-    order.selections.forEach(({ meal, portion }) => {
-      const kitchen = mealKitchen(meal)
-      const row = rows.get(kitchen) ?? { kitchen, meals: 0, value: 0, paid: 0, open: 0 }
-      const value = invoiceAmount(meal, portion)
-      row.meals = roundMoney(row.meals + portion)
-      row.value = roundMoney(row.value + value)
-      if (cycle >= openCycle) row.open = roundMoney(row.open + value)
-      else row.paid = roundMoney(row.paid + value)
-      rows.set(kitchen, row)
-    })
-  })
-  return [...rows.values()].sort((a, b) => b.value - a.value)
-}
-
 /* ------------------------------------------------------- fictional demo data */
 function buildSeedOrders(): Order[] {
   const current = schedule(new Date())
