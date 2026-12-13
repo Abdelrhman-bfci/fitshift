@@ -16,6 +16,7 @@ export type Slot = 'breakfast' | 'lunch'
 export type Meal = {
   id: string; name: string; ar?: string; tier: Tier; slot: Slot
   weight: number; calories: number; protein: number; carbs: number; fat: number; price?: number
+  kitchen?: string
 }
 export type Selection = { meal: Meal; portion: number }
 export type Order = {
@@ -27,15 +28,15 @@ export const policies: Policies = {
   tech: { limit: companies.tech.limit, subsidy: companies.tech.subsidy },
 }
 export const baseMeals: Meal[] = [
-  { id: 'foul', name: 'Baladi Ful & Egg', ar: 'فول بلدي وبيض', tier: 'Essential', slot: 'breakfast', weight: 290, calories: 440, protein: 23, carbs: 55, fat: 14, price: 48 },
-  { id: 'kofta', name: 'Kofta & Rice Bowl', ar: 'كفتة مع الأرز', tier: 'Essential', slot: 'lunch', weight: 370, calories: 660, protein: 33, carbs: 75, fat: 25, price: 78 },
-  { id: 'tilapia', name: 'Grilled Tilapia & Rice', ar: 'بلطي مشوي وأرز', tier: 'Essential', slot: 'lunch', weight: 340, calories: 520, protein: 38, carbs: 61, fat: 14, price: 78 },
-  { id: 'labneh', name: 'Labneh & Egg Wrap', ar: 'لفائف اللبنة والبيض', tier: 'Balanced', slot: 'breakfast', weight: 310, calories: 490, protein: 26, carbs: 56, fat: 18, price: 60 },
-  { id: 'chicken', name: 'Grilled Chicken & Freekeh', ar: 'دجاج مشوي وفريك', tier: 'Balanced', slot: 'lunch', weight: 420, calories: 680, protein: 52, carbs: 64, fat: 23, price: 105 },
-  { id: 'fish', name: 'Grilled Fish & Herb Rice', ar: 'سمك مشوي وأرز بالأعشاب', tier: 'Balanced', slot: 'lunch', weight: 370, calories: 575, protein: 46, carbs: 62, fat: 16, price: 105 },
-  { id: 'toast', name: 'Avocado & Feta Toast', ar: 'توست الأفوكادو والفيتا', tier: 'Gourmet', slot: 'breakfast', weight: 310, calories: 510, protein: 22, carbs: 55, fat: 23, price: 78 },
-  { id: 'salmon', name: 'Lemon Salmon & Quinoa', ar: 'سلمون بالليمون وكينوا', tier: 'Gourmet', slot: 'lunch', weight: 410, calories: 710, protein: 48, carbs: 65, fat: 29, price: 142 },
-  { id: 'beef', name: 'Herb Beef & Wild Rice', ar: 'لحم بالأعشاب وأرز بري', tier: 'Gourmet', slot: 'lunch', weight: 395, calories: 660, protein: 45, carbs: 67, fat: 23, price: 142 },
+  { id: 'foul', name: 'Baladi Ful & Egg', ar: 'فول بلدي وبيض', tier: 'Essential', slot: 'breakfast', weight: 290, calories: 440, protein: 23, carbs: 55, fat: 14, price: 48, kitchen: 'Balad Kitchen' },
+  { id: 'kofta', name: 'Kofta & Rice Bowl', ar: 'كفتة مع الأرز', tier: 'Essential', slot: 'lunch', weight: 370, calories: 660, protein: 33, carbs: 75, fat: 25, price: 78, kitchen: 'Balad Kitchen' },
+  { id: 'tilapia', name: 'Grilled Tilapia & Rice', ar: 'بلطي مشوي وأرز', tier: 'Essential', slot: 'lunch', weight: 340, calories: 520, protein: 38, carbs: 61, fat: 14, price: 78, kitchen: 'Cairo Bowl' },
+  { id: 'labneh', name: 'Labneh & Egg Wrap', ar: 'لفائف اللبنة والبيض', tier: 'Balanced', slot: 'breakfast', weight: 310, calories: 490, protein: 26, carbs: 56, fat: 18, price: 60, kitchen: 'Cairo Bowl' },
+  { id: 'chicken', name: 'Grilled Chicken & Freekeh', ar: 'دجاج مشوي وفريك', tier: 'Balanced', slot: 'lunch', weight: 420, calories: 680, protein: 52, carbs: 64, fat: 23, price: 105, kitchen: 'Cairo Bowl' },
+  { id: 'fish', name: 'Grilled Fish & Herb Rice', ar: 'سمك مشوي وأرز بالأعشاب', tier: 'Balanced', slot: 'lunch', weight: 370, calories: 575, protein: 46, carbs: 62, fat: 16, price: 105, kitchen: 'Nile Grill' },
+  { id: 'toast', name: 'Avocado & Feta Toast', ar: 'توست الأفوكادو والفيتا', tier: 'Gourmet', slot: 'breakfast', weight: 310, calories: 510, protein: 22, carbs: 55, fat: 23, price: 78, kitchen: 'Nile Grill' },
+  { id: 'salmon', name: 'Lemon Salmon & Quinoa', ar: 'سلمون بالليمون وكينوا', tier: 'Gourmet', slot: 'lunch', weight: 410, calories: 710, protein: 48, carbs: 65, fat: 29, price: 142, kitchen: 'Nile Grill' },
+  { id: 'beef', name: 'Herb Beef & Wild Rice', ar: 'لحم بالأعشاب وأرز بري', tier: 'Gourmet', slot: 'lunch', weight: 395, calories: 660, protein: 45, carbs: 67, fat: 23, price: 142, kitchen: 'Nile Grill' },
 ]
 
 export const companyName = (t: Translate, company: Company) => t(companies[company].name, companies[company].ar)

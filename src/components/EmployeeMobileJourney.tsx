@@ -1,101 +1,122 @@
 import { useMemo, useState } from 'react'
-import { ArrowLeft, ArrowRight, Check, CircleAlert, Clock3, QrCode, Receipt, RotateCcw, ShieldCheck, Sparkles, Utensils } from 'lucide-react'
+import { CalendarDays, CircleAlert, Clock3, MapPin, Minus, Plus, QrCode, Receipt, RotateCcw, ShieldCheck, Sparkles, UserRound, Utensils, X } from 'lucide-react'
 import QRCode from 'qrcode'
 import { FitShiftMark } from './FitShiftLogo'
 import { baseMeals, companies, companyName, employeeInvoice, formatDate, grossPrice, mealName, money, monthLabel, monthsBack, net, roundMoney, schedule, slotName, slots, slotTime, tierName } from '../model'
-import type { CompanyCaps, Employee, Invite, Lang, Meal, Order, Selection, Slot, Tier, Translate } from '../model'
+import type { CompanyCaps, Employee, Invite, Lang, Meal, Order, Selection, Tier, Translate } from '../model'
 
 type Props = {
   t: Translate; lang: Lang; invite: Invite; meals: Meal[]; orders: Order[]; month: string
   employees: Employee[]; caps: CompanyCaps
   delivery: ReturnType<typeof schedule>; addOrder: (order: Order) => void
 }
-type Day = { breakfast: Selection; lunch: Selection }
-const riskFlags = ['diabetes', 'pressure', 'allergy'] as const
-type Risk = (typeof riskFlags)[number]
-const healthMeals = baseMeals
-const item = (meal: Meal): Selection => ({ meal, portion: 1 })
+type Area = 'menu' | 'orders' | 'invoices'
+type Risk = 'diabetes' | 'pressure' | 'allergy'
+const riskFlags: Risk[] = ['diabetes', 'pressure', 'allergy']
 const digitalTime = (seconds: number) => [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map(n => String(n).padStart(2, '0')).join(':')
 
-function QRLabel({ order, slot, t }: { order: Order; slot: Slot; t: Translate }) {
-  const matrix = useMemo(() => QRCode.create('FitShift|' + order.id + '|' + companies[order.company].code + '|' + order.service + '|' + slot, { errorCorrectionLevel: 'M' }).modules, [order, slot])
+function QRLabel({ order, selection, t }: { order: Order; selection: Selection; t: Translate }) {
+  const { meal } = selection
+  const matrix = useMemo(() => QRCode.create('FitShift|' + order.id + '|' + companies[order.company].code + '|' + order.service + '|' + meal.id, { errorCorrectionLevel: 'M' }).modules, [order, meal.id])
   const dots = useMemo(() => Array.from(matrix.data, (dark, i) => dark ? 'M' + (i % matrix.size) + ' ' + Math.floor(i / matrix.size) + 'h1v1h-1z' : '').join(''), [matrix])
   return <div className="qr-label">
-    <svg role="img" aria-label={slotName(t, slot) + ' QR'} viewBox={`-4 -4 ${matrix.size + 8} ${matrix.size + 8}`} shapeRendering="crispEdges"><rect x="-4" y="-4" width={matrix.size + 8} height={matrix.size + 8} fill="#fff"/><path d={dots} fill="#0F172A"/></svg>
-    <strong>{slotName(t, slot)}</strong><small dir="ltr">{slotTime[slot]}</small>
+    <svg role="img" aria-label={mealName(t, meal) + ' QR'} viewBox={`-4 -4 ${matrix.size + 8} ${matrix.size + 8}`} shapeRendering="crispEdges"><rect x="-4" y="-4" width={matrix.size + 8} height={matrix.size + 8} fill="#fff"/><path d={dots} fill="#0F172A"/></svg>
+    <strong>{mealName(t, meal)}</strong><small>{slotName(t, meal.slot)}</small>
   </div>
 }
 
 export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, month, employees, caps, delivery, addOrder }: Props) {
   const { company, policy } = invite
-  const [step, setStep] = useState(0)
+  const [joined, setJoined] = useState(false)
+  const [area, setArea] = useState<Area>('menu')
   const [name, setName] = useState('')
   const [employeeId, setEmployeeId] = useState('')
   const [consentAt, setConsentAt] = useState('')
   const [accepted, setAccepted] = useState(false)
+  const [profile, setProfile] = useState(false)
+  const [cart, setCart] = useState<Record<string, number>>({})
   const [mode, setMode] = useState<'standard' | 'health'>('standard')
-  const [selected, setSelected] = useState<Partial<Record<Slot, string>>>({})
   const [flags, setFlags] = useState<Partial<Record<Risk, string>>>({})
-  const [plan, setPlan] = useState<Day[]>([])
+  const [plan, setPlan] = useState<{ breakfast: Selection; lunch: Selection }[]>([])
   const [dayIndex, setDayIndex] = useState(0)
   const [blocked, setBlocked] = useState(false)
   const [notice, setNotice] = useState('')
-  const [order, setOrder] = useState<Order | null>(null)
-  const [invoiceMonth, setInvoiceMonth] = useState(month)
+  const [openQr, setOpenQr] = useState<string | null>(null)
+  const [askedMonth, setAskedMonth] = useState('')
+  const [freshOrder, setFreshOrder] = useState<Order | null>(null)
 
   const normalizedEmployee = employeeId.trim().toUpperCase()
   const record = employees.find(employee => employee.company === company && employee.id === normalizedEmployee)
   const tier: Tier = record?.tier ?? 'Balanced'
   const ceilings = caps[company][tier]
   const allowed = meals.filter(meal => meal.tier === tier && (meal.price ?? 0) <= ceilings[meal.slot])
-  const catalog = allowed
-  const day = plan[dayIndex]
-  const standard = slots.flatMap(slot => {
-    const meal = catalog.find(entry => entry.id === selected[slot] && entry.slot === slot)
-    return meal ? [item(meal)] : []
-  })
-  const selections = mode === 'health' ? day ? [day.breakfast, day.lunch] : [] : standard
-  const gross = grossPrice(selections)
-  const deduction = net(gross, policy.subsidy)
-  const used = orders.filter(existing => existing.company === company && existing.employeeId === normalizedEmployee && existing.service.slice(0, 7) === delivery.service.slice(0, 7)).reduce((sum, existing) => roundMoney(sum + existing.deduction), 0)
+  const mine = orders.filter(order => order.company === company && order.employeeId === normalizedEmployee)
+  const toDate = employeeInvoice(orders, company, normalizedEmployee, month)
+  const spentThisMonth = toDate.deduction
+  const used = mine.filter(order => order.service.slice(0, 7) === month).reduce((sum, order) => roundMoney(sum + order.deduction), 0)
   const available = Math.max(0, roundMoney(policy.limit - used))
-  const ordered = orders.some(existing => existing.company === company && existing.employeeId === normalizedEmployee && existing.service === delivery.service)
-  const steps = [t('Join', 'انضمام'), t('Tier', 'الفئة'), t('Order', 'الطلب'), t('Pickup', 'الاستلام'), t('Invoices', 'الفواتير')]
-  const invoiceMonths = monthsBack(month, 3)
-  const invoice = employeeInvoice(orders, company, normalizedEmployee, invoiceMonth)
-  const demoIds = employees.filter(employee => employee.company === company).slice(0, 2)
+  const ordered = mine.some(order => order.service === delivery.service)
 
+  const cartItems: Selection[] = Object.entries(cart)
+    .map(([id, portion]) => ({ meal: allowed.find(meal => meal.id === id)!, portion }))
+    .filter(entry => entry.meal && entry.portion > 0)
+  const gross = grossPrice(cartItems)
+  const deduction = net(gross, policy.subsidy)
+  const cartCount = cartItems.reduce((sum, entry) => sum + entry.portion, 0)
+
+  const upcoming = mine.filter(order => order.service >= delivery.today).sort((a, b) => a.service.localeCompare(b.service))
+  const past = mine.filter(order => order.service < delivery.today).sort((a, b) => b.service.localeCompare(a.service)).slice(0, 6)
+  const askMonths = monthsBack(month, 6)
+  const asked = askedMonth ? employeeInvoice(orders, company, normalizedEmployee, askedMonth) : null
+
+  const initials = name.trim().split(/\s+/).slice(0, 2).map(part => part[0] ?? '').join('').toUpperCase() || 'FS'
+  const demoIds = employees.filter(employee => employee.company === company).slice(0, 2)
+  const day = plan[dayIndex]
+
+  function add(meal: Meal) {
+    setCart(current => ({ ...current, [meal.id]: (current[meal.id] ?? 0) + 1 }))
+  }
+  function remove(meal: Meal) {
+    setCart(current => {
+      const next = { ...current }
+      const count = (next[meal.id] ?? 0) - 1
+      if (count > 0) next[meal.id] = count
+      else delete next[meal.id]
+      return next
+    })
+  }
   function confirm() {
-    if (selections.length !== 2 || ordered || deduction > available || !consentAt) return
+    if (!cartItems.length || ordered || deduction > available) return
     if (schedule(new Date()).service !== delivery.service) {
       setNotice(t('The cutoff has passed. Check the updated service date and confirm again.', 'انتهى موعد الطلب. راجع تاريخ الخدمة الجديد وأكّد مجددًا.'))
       return
     }
-    const next: Order = { id: crypto.randomUUID().slice(0, 8).toUpperCase(), company, name: name.trim(), employeeId: normalizedEmployee, consentAt, service: delivery.service, selections, gross, deduction }
-    setOrder(next); addOrder(next); setStep(3)
+    const next: Order = { id: crypto.randomUUID().slice(0, 8).toUpperCase(), company, name: name.trim(), employeeId: normalizedEmployee, consentAt, service: delivery.service, selections: cartItems, gross, deduction }
+    addOrder(next); setFreshOrder(next); setCart({}); setNotice(''); setOpenQr(next.id); setArea('orders')
   }
-
   function macroSwap() {
-    const choices = healthMeals.filter(meal => meal.tier === tier && meal.slot === 'lunch')
+    const choices = baseMeals.filter(meal => meal.tier === tier && meal.slot === 'lunch')
     if (!day || choices.length < 2) return
     const nextMeal = choices[(choices.findIndex(meal => meal.id === day.lunch.meal.id) + 1) % choices.length]
     const portion = Math.round(day.lunch.meal.calories * day.lunch.portion / nextMeal.calories * 100) / 100
-    setPlan(days => days.map((entry, i) => i === dayIndex ? { ...entry, lunch: { meal: nextMeal, portion } } : entry))
+    setPlan(entries => entries.map((entry, index) => index === dayIndex ? { ...entry, lunch: { meal: nextMeal, portion } } : entry))
+  }
+  function reset() {
+    setJoined(false); setName(''); setEmployeeId(''); setConsentAt(''); setAccepted(false); setCart({})
+    setPlan([]); setDayIndex(0); setMode('standard'); setFlags({}); setBlocked(false); setNotice('')
+    setOpenQr(null); setFreshOrder(null); setAskedMonth(''); setArea('menu'); setProfile(false)
   }
 
-  const totals = (['calories', 'protein', 'carbs', 'fat'] as const).map(key => Math.round(selections.reduce((sum, { meal, portion }) => sum + meal[key] * portion, 0)))
-
-  return <div className="employee-background">
-    <div className="phone max-w-[390px]">
+  if (!joined) return <div className="employee-background">
+    <div className="phone">
       <div className="phone-top"><span/><i/><span/></div>
       <div className="phone-inner">
         <div className="phone-brand"><FitShiftMark size={28}/><b>FitShift</b><span>{companyName(t, company)}</span></div>
-        <ol className="app-steps" style={{ gridTemplateColumns: 'repeat(5, 1fr)' }}>{steps.map((label, i) => <li key={i} className={i <= step ? 'reached' : ''} aria-current={i === step ? 'step' : undefined}><i>{i < step ? <Check size={12}/> : i + 1}</i><small>{label}</small></li>)}</ol>
-        <div className="app-body" key={step}>
-          {step === 0 && <form className="form-stack" onSubmit={event => {
+        <div className="app-body">
+          <form className="form-stack" onSubmit={event => {
             event.preventDefault()
             if (!name.trim() || !employeeId.trim() || !accepted) return
-            setConsentAt(new Date().toISOString()); setStep(1)
+            setConsentAt(new Date().toISOString()); setJoined(true)
           }}>
             <h4>{t('Join your company', 'انضم إلى شركتك')}</h4>
             <div className="app-notice"><ShieldCheck size={18}/><span>{t('Monthly deduction cap', 'سقف الخصم الشهري')}<b>{money(t, policy.limit)}</b></span></div>
@@ -103,45 +124,83 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
             <label>{t('Employee ID', 'رقم الموظف')}<input required maxLength={32} value={employeeId} onChange={event => setEmployeeId(event.target.value)} placeholder="e.g. EMP-014"/></label>
             <div className="chip-row">{demoIds.map(employee => <button type="button" key={employee.id} className="chip" onClick={() => { setName(employee.name); setEmployeeId(employee.id) }}>{t('Use', 'استخدم')} {employee.id}</button>)}</div>
             <label className="consent"><input type="checkbox" required checked={accepted} onChange={event => { setAccepted(event.target.checked); setConsentAt('') }}/><span><strong>{t('Digital Payroll Deduction Consent', 'الموافقة الرقمية على خصم الراتب')}</strong>{t('I agree to monthly deductions for confirmed orders up to the stated cap.', 'أوافق على الخصم الشهري للطلبات المؤكدة في حدود السقف المذكور.')}</span></label>
-            <button className="button primary block-button" type="submit">{t('Continue', 'تابع')}<ArrowRight size={16}/></button>
-          </form>}
-          {step === 1 && <div className="form-stack">
-            <h4>{t('Your tier', 'فئتك')}</h4>
-            <div className="tier-badge"><span>{tierName(t, tier)}</span><small>{record ? t('Set by HR for ' + record.name, 'حددتها الشركة لـ ' + record.name) : t('No HR record for this ID, so the company default applies.', 'لا يوجد سجل لهذا الرقم، لذلك تُطبق الفئة الافتراضية.')}</small></div>
-            <div className="cap-grid">
-              {slots.map(slot => <div key={slot}><small>{t('Max', 'أقصى')} {slotName(t, slot)}</small><strong>{money(t, ceilings[slot])}</strong></div>)}
-              <div><small>{t('Monthly cap', 'السقف الشهري')}</small><strong>{money(t, policy.limit)}</strong></div>
-            </div>
-            <p className="app-fine">{t(allowed.length + ' items fit your tier and these ceilings. The menu only shows those.', allowed.length + ' صنفًا متاحًا داخل فئتك وهذه السقوف، والقائمة تعرضها فقط.')}</p>
-            <button type="button" className="button primary block-button" onClick={() => setStep(2)}>{t('Open the menu', 'افتح القائمة')} <ArrowRight size={16}/></button>
-          </div>}
-          {step === 2 && <div className="form-stack">
-            <h4>{t('Order for tomorrow', 'اطلب لبكرة')}</h4>
-            <div className="cutoff"><Clock3 size={17}/><span>{t('8:00 PM Cairo cutoff', 'إغلاق الطلبات ٨ مساءً بتوقيت القاهرة')}<small>{t('Delivery', 'التسليم')} · {formatDate(delivery.service, lang)}</small></span><b dir="ltr">{digitalTime(delivery.remaining)}</b></div>
-            {delivery.afterCutoff && <p className="app-fine">{t('Today’s cutoff passed. Orders are open for the next service date.', 'انتهى موعد اليوم. الطلبات مفتوحة لموعد الخدمة التالي.')}</p>}
+            <button className="button primary block-button" type="submit">{t('Continue to my menu', 'تابع إلى قائمتي')}</button>
+            <p className="app-fine">{t('Your tier comes from the HR record for this ID. Unknown IDs fall back to the company default.', 'فئتك تأتي من سجل الموارد البشرية لهذا الرقم. الأرقام غير المسجلة تأخذ الفئة الافتراضية.')}</p>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  return <div className="employee-background">
+    <div className="phone">
+      <div className="phone-top"><span/><i/><span/></div>
+      <div className="phone-inner app-shell">
+        <header className="app-head">
+          <button type="button" className="avatar" onClick={() => setProfile(value => !value)} aria-expanded={profile} aria-label={t('Open profile', 'افتح الملف الشخصي')}>{initials}</button>
+          <div className="who">
+            <strong>{name.trim() || record?.name || t('Employee', 'موظف')}</strong>
+            <span className="tier-pill">{tierName(t, tier)}</span>
+          </div>
+          <button type="button" className="spent" onClick={() => { setArea('invoices'); setProfile(false) }}>
+            <small>{t('This month', 'هذا الشهر')}</small>
+            <b dir="ltr">{money(t, spentThisMonth)}</b>
+          </button>
+          <button type="button" className="profile-link" onClick={() => setProfile(value => !value)} aria-label={t('Profile', 'الملف الشخصي')}><UserRound size={17}/></button>
+        </header>
+
+        {profile && <div className="profile-sheet">
+          <div className="profile-head"><strong>{record ? record.name : name.trim()}</strong><button type="button" className="icon-button" onClick={() => setProfile(false)} aria-label={t('Close profile', 'إغلاق')}><X size={15}/></button></div>
+          <dl>
+            <div><dt>{t('Employee ID', 'رقم الموظف')}</dt><dd dir="ltr">{normalizedEmployee}</dd></div>
+            <div><dt>{t('Company', 'الشركة')}</dt><dd>{companyName(t, company)}</dd></div>
+            <div><dt>{t('Tier', 'الفئة')}</dt><dd>{tierName(t, tier)}</dd></div>
+            <div><dt>{t('Max breakfast', 'أقصى إفطار')}</dt><dd>{money(t, ceilings.breakfast)}</dd></div>
+            <div><dt>{t('Max lunch', 'أقصى غداء')}</dt><dd>{money(t, ceilings.lunch)}</dd></div>
+            <div><dt>{t('Company support', 'دعم الشركة')}</dt><dd dir="ltr">{policy.subsidy}%</dd></div>
+            <div><dt>{t('Monthly cap', 'السقف الشهري')}</dt><dd>{money(t, policy.limit)}</dd></div>
+            <div><dt>{t('Remaining', 'المتبقي')}</dt><dd>{money(t, available)}</dd></div>
+            <div><dt>{t('Consent signed', 'توقيع الموافقة')}</dt><dd dir="ltr">{consentAt ? consentAt.slice(0, 10) : '—'}</dd></div>
+          </dl>
+          <p className="app-fine">{record ? t('Tier set by HR. Ask them to change it.', 'الفئة تحددها الموارد البشرية. اطلب منهم تغييرها.') : t('No HR record for this ID, so the company default applies.', 'لا يوجد سجل لهذا الرقم، لذلك تُطبق الفئة الافتراضية.')}</p>
+          <button type="button" className="button outline block-button" onClick={reset}>{t('Sign out of this demo', 'خروج من هذا العرض')}</button>
+        </div>}
+
+        <div className="app-body" key={area}>
+          {area === 'menu' && <div className="form-stack">
+            <div className="cutoff"><Clock3 size={17}/><span>{t('Order before 8:00 PM Cairo', 'اطلب قبل ٨ مساءً بتوقيت القاهرة')}<small>{t('Delivery', 'التسليم')} · {formatDate(delivery.service, lang)}</small></span><b dir="ltr">{digitalTime(delivery.remaining)}</b></div>
             <div className="mode-toggle" role="group" aria-label={t('Menu mode', 'وضع القائمة')}>
-              <button type="button" aria-pressed={mode === 'standard'} onClick={() => setMode('standard')}><Utensils size={14}/>{t('Standard Menu', 'القائمة العادية')}</button>
+              <button type="button" aria-pressed={mode === 'standard'} onClick={() => setMode('standard')}><Utensils size={14}/>{t('My tier menu', 'قائمة فئتي')}</button>
               <button type="button" aria-pressed={mode === 'health'} onClick={() => setMode('health')}><Sparkles size={14}/>{t('AI Health Mode', 'التغذية الذكية')}</button>
             </div>
-            {mode === 'standard' ? slots.map(slot => <div className="menu-group" key={slot}>
-              <h5>{slotName(t, slot)} <small dir="ltr">{slotTime[slot]} · max {money(t, ceilings[slot])}</small></h5>
-              {catalog.filter(meal => meal.slot === slot).map(meal => <button type="button" key={meal.id} className={selected[slot] === meal.id ? 'meal-choice active' : 'meal-choice'} aria-pressed={selected[slot] === meal.id} onClick={() => setSelected({ ...selected, [slot]: meal.id })}>
-                <span><strong>{mealName(t, meal)}</strong><small>{meal.calories ? meal.calories + ' ' + t('kcal', 'ك.س') + ' · ' + meal.weight + ' ' + t('g', 'جم') : t('Nutrition pending', 'بانتظار القيم الغذائية')}</small></span>
-                <b>{money(t, meal.price ?? 0)}</b>
-              </button>)}
-              {!catalog.some(meal => meal.slot === slot) && <p className="app-fine">{t('Nothing in your tier fits this window today.', 'لا يوجد صنف في فئتك لهذا الموعد اليوم.')}</p>}
-            </div>) : <div className="form-stack">
+            {mode === 'standard' ? <>
+              {slots.map(slot => <div className="menu-group" key={slot}>
+                <h5>{slotName(t, slot)} <small dir="ltr">{slotTime[slot]} · max {money(t, ceilings[slot])}</small></h5>
+                {allowed.filter(meal => meal.slot === slot).map(meal => <div className="meal-row" key={meal.id}>
+                  <span><strong>{mealName(t, meal)}</strong><small>{meal.calories ? meal.calories + ' ' + t('kcal', 'ك.س') + ' · ' + meal.weight + ' ' + t('g', 'جم') : t('Nutrition pending', 'بانتظار القيم الغذائية')}</small></span>
+                  <b>{money(t, meal.price ?? 0)}</b>
+                  {cart[meal.id] ? <span className="qty">
+                    <button type="button" onClick={() => remove(meal)} aria-label={t('Remove one', 'احذف واحد')}><Minus size={13}/></button>
+                    <b dir="ltr">{cart[meal.id]}</b>
+                    <button type="button" onClick={() => add(meal)} aria-label={t('Add one', 'أضف واحد')}><Plus size={13}/></button>
+                  </span> : <button type="button" className="add-meal" onClick={() => add(meal)}><Plus size={13}/>{t('Add', 'أضف')}</button>}
+                </div>)}
+                {!allowed.some(meal => meal.slot === slot) && <p className="app-fine">{t('Nothing in your tier fits this window today.', 'لا يوجد صنف في فئتك لهذا الموعد اليوم.')}</p>}
+              </div>)}
+              <p className="app-fine">{t('Only items inside your tier and under its ceilings appear here.', 'تظهر هنا فقط أصناف فئتك وداخل سقوفها.')}</p>
+            </> : <div className="form-stack">
               <form className="health-form form-stack" onInput={() => { setPlan([]); setBlocked(false) }} onSubmit={event => {
                 event.preventDefault()
                 if (riskFlags.some(flag => flags[flag] === 'yes')) { setBlocked(true); setPlan([]); return }
                 const form = new FormData(event.currentTarget)
                 const level = String(form.get('level'))
-                const breakfast = healthMeals.find(meal => meal.tier === tier && meal.slot === 'breakfast')
-                const lunch = healthMeals.filter(meal => meal.tier === tier && meal.slot === 'lunch').sort((a, b) => a.calories - b.calories)
+                const breakfast = baseMeals.find(meal => meal.tier === tier && meal.slot === 'breakfast')
+                const lunch = baseMeals.filter(meal => meal.tier === tier && meal.slot === 'lunch').sort((a, b) => a.calories - b.calories)
                 if (!breakfast || !lunch.length) return
                 const cadence = level === 'mild' ? 3 : level === 'intensive' ? 1 : 2
                 setPlan(Array.from({ length: 30 }, (_, index) => ({
-                  breakfast: item(breakfast), lunch: item(lunch[(level === 'mild' ? Number(index % cadence !== 0) : level === 'intensive' ? Number(index % 5 === 4) : index % cadence) % lunch.length]),
+                  breakfast: { meal: breakfast, portion: 1 },
+                  lunch: { meal: lunch[(level === 'mild' ? Number(index % cadence !== 0) : level === 'intensive' ? Number(index % 5 === 4) : index % cadence) % lunch.length], portion: 1 },
                 })))
                 setDayIndex(0); setBlocked(false)
               }}>
@@ -159,45 +218,85 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
                 <label>{t('Work-meal plan preview', 'معاينة خطة وجبات العمل')}<select value={dayIndex} onChange={event => setDayIndex(Number(event.target.value))}>{plan.map((_, index) => <option value={index} key={index}>{t('Day', 'اليوم')} {index + 1}</option>)}</select></label>
                 <div><small>{slotName(t, 'breakfast')}</small><strong>{mealName(t, day.breakfast.meal)}</strong></div>
                 <div><small>{slotName(t, 'lunch')}</small><strong>{mealName(t, day.lunch.meal)} · {Math.round(day.lunch.meal.weight * day.lunch.portion)} g</strong></div>
-                <div className="macro-grid" aria-live="polite">{totals.map((total, i) => <span key={i}><b>{total}</b>{[t('kcal', 'ك.س'), t('Protein g', 'بروتين جم'), t('Carbs g', 'كربوهيدرات جم'), t('Fat g', 'دهون جم')][i]}</span>)}</div>
-                <button className="button outline block-button" type="button" onClick={macroSwap}><RotateCcw size={15}/>{t('Smart Macro-Swap', 'التبديل الذكي')}</button>
+                <div className="macro-grid" aria-live="polite">{['calories', 'protein', 'carbs', 'fat'].map((key, i) => <span key={key}><b>{Math.round([day.breakfast, day.lunch].reduce((sum, entry) => sum + (entry.meal as unknown as Record<string, number>)[key] * entry.portion, 0))}</b>{[t('kcal', 'ك.س'), t('Protein g', 'بروتين جم'), t('Carbs g', 'كربوهيدرات جم'), t('Fat g', 'دهون جم')][i]}</span>)}</div>
+                <div className="button-row">
+                  <button className="button outline" type="button" onClick={macroSwap}><RotateCcw size={15}/>{t('Smart Macro-Swap', 'التبديل الذكي')}</button>
+                  <button className="button primary" type="button" onClick={() => { setCart({ [day.breakfast.meal.id]: 1, [day.lunch.meal.id]: 1 }); setMode('standard') }}>{t('Add day to my order', 'أضف اليوم لطلبي')}</button>
+                </div>
                 <p className="app-fine">{t('Lunch portion adjusts to preserve approximate meal calories. Macros update with the new dish.', 'تتغير حصة الغداء للحفاظ على السعرات تقريبًا وتتحدث المغذيات حسب الطبق الجديد.')}</p>
               </div>}
             </div>}
-            <div className="checkout-total"><span>{t('Billed on your monthly invoice', 'تُضاف إلى فاتورتك الشهرية')}<small>{t('Payment is collected with monthly payroll.', 'يُحصّل المبلغ مع الراتب الشهري.')}</small></span></div>
+            {notice && <p className="warning" role="status">{notice}</p>}
             {ordered && <p className="warning">{t('You already have an order for this service date.', 'لديك طلب لهذا التاريخ بالفعل.')}</p>}
             {deduction > available && <p className="warning">{t('This order exceeds the remaining monthly credit.', 'هذا الطلب يتجاوز الرصيد الشهري المتبقي.')}</p>}
-            {notice && <p className="warning" role="status">{notice}</p>}
-            <button type="button" className="button primary block-button" disabled={selections.length !== 2 || deduction > available || ordered} onClick={confirm}>
-              {t('Confirm batch order', 'أكّد الطلب المجمّع')}<QrCode size={17}/>
-            </button>
-          </div>}
-          {step === 3 && order && <div className="form-stack confirmation">
-            <div className="confirmed-mark"><Check size={29}/></div><h4>{t('Order confirmed', 'تم تأكيد الطلب')}</h4>
-            <p>{companyName(t, company)} · {formatDate(order.service, lang)}</p>
-            <div className="qr-grid">{slots.map(slot => <QRLabel key={slot} order={order} slot={slot} t={t}/>)}</div>
-            <div className="checkout-total"><span>{t('Order reference', 'مرجع الطلب')}<small dir="ltr">{order.id}</small></span></div>
-            <p className="app-fine">{t('Collect both meals at the company drop-off point. The charge lands on this month’s invoice.', 'استلم الوجبتين عند نقطة التسليم في الشركة. يظهر المبلغ في فاتورة هذا الشهر.')}</p>
-            <button type="button" className="button primary block-button" onClick={() => { setInvoiceMonth(month); setStep(4) }}><Receipt size={16}/>{t('See my invoices', 'اعرض فواتيري')}</button>
-          </div>}
-          {step === 4 && <div className="form-stack">
-            <h4>{t('My invoices', 'فواتيري')}</h4>
-            <div className="month-tabs" role="tablist" aria-label={t('Invoice months', 'أشهر الفواتير')}>
-              {invoiceMonths.map(key => <button type="button" role="tab" key={key} aria-selected={invoiceMonth === key} className={invoiceMonth === key ? 'active' : ''} onClick={() => setInvoiceMonth(key)}>{monthLabel(lang, key)}</button>)}
+            <div className="cart-bar">
+              <span><strong>{cartCount} {cartCount === 1 ? t('item', 'صنف') : t('items', 'أصناف')}</strong><small>{t('Billed on your monthly invoice', 'تُضاف إلى فاتورتك الشهرية')}</small></span>
+              <b dir="ltr">{money(t, deduction)}</b>
+              <button type="button" className="button primary" disabled={!cartItems.length || ordered || deduction > available} onClick={confirm}>{t('Confirm', 'تأكيد')}<QrCode size={15}/></button>
             </div>
-            {invoice.lines.length ? <div className="invoice-lines">
-              {invoice.lines.map(entry => <div className="invoice-line" key={entry.id}>
-                <span dir="ltr">{entry.service}</span>
-                <span>{entry.selections.map(selection => selection.meal.name).join(' · ')}</span>
-                <b>{money(t, entry.deduction)}</b>
-              </div>)}
-              <div className="invoice-line total"><span>{t('Total', 'الإجمالي')}</span><span>{invoice.count} {t('meals', 'وجبة')}</span><b>{money(t, invoice.deduction)}</b></div>
-            </div> : <p className="app-fine">{t('No meals billed in this month.', 'لا توجد وجبات مفوترة في هذا الشهر.')}</p>}
-            <div className="checkout-total"><span>{t('Deducted from payroll', 'يُخصم من الراتب')}<small>{monthLabel(lang, invoiceMonth)} · {companyName(t, company)}</small></span><b>{money(t, invoice.deduction)}</b></div>
-            <button type="button" className="button outline block-button" onClick={() => { setStep(0); setName(''); setEmployeeId(''); setConsentAt(''); setAccepted(false); setSelected({}); setPlan([]); setDayIndex(0); setMode('standard'); setFlags({}); setBlocked(false); setNotice(''); setOrder(null); setInvoiceMonth(month) }}>{t('Start another employee flow', 'ابدأ رحلة موظف آخر')}</button>
           </div>}
-          {step > 0 && step < 3 && <button type="button" className="app-back" onClick={() => setStep(step - 1)}><ArrowLeft size={15}/>{t('Back', 'رجوع')}</button>}
+
+          {area === 'orders' && <div className="form-stack">
+            <div className="pickup-card">
+              <span className="role-icon"><MapPin size={18}/></span>
+              <div><strong>{t('Company pickup point', 'نقطة استلام الشركة')}</strong><small>{t('One drop-off, batched twice a day, a QR per meal.', 'نقطة واحدة، دفعتان يوميًا، ورمز لكل وجبة.')}</small></div>
+            </div>
+            {upcoming.length ? upcoming.map(order => <div className="order-card" key={order.id}>
+              <div className="order-head">
+                <div><strong>{formatDate(order.service, lang)}</strong><small>{t('Order', 'طلب')} <span dir="ltr">#{order.id}</span> · {money(t, order.deduction)}</small></div>
+                <span className="status-pill">{order.id === freshOrder?.id ? t('Confirmed', 'مؤكد') : t('Scheduled', 'مجدول')}</span>
+              </div>
+              <ul className="order-items">{order.selections.map((selection, index) => <li key={index}><span>{mealName(t, selection.meal)}{selection.portion > 1 && <b dir="ltr"> ×{selection.portion}</b>}</span><small>{slotName(t, selection.meal.slot)} · {slotTime[selection.meal.slot]}</small></li>)}</ul>
+              <button type="button" className="button outline block-button" onClick={() => setOpenQr(openQr === order.id ? null : order.id)}><QrCode size={15}/>{openQr === order.id ? t('Hide pickup codes', 'إخفاء رموز الاستلام') : t('Show pickup codes', 'اعرض رموز الاستلام')}</button>
+              {openQr === order.id && <div className="qr-grid">{order.selections.map((selection, index) => <QRLabel key={index} order={order} selection={selection} t={t}/>)}</div>}
+            </div>) : <p className="app-fine">{t('No order yet for the next delivery. Build one from the menu.', 'لا يوجد طلب للتسليم القادم. اطلب من القائمة.')}</p>}
+            <h5 className="area-title">{t('Earlier orders', 'طلبات سابقة')}</h5>
+            {past.length ? <div className="invoice-lines">{past.map(order => <div className="invoice-line" key={order.id}>
+              <span dir="ltr">{order.service}</span>
+              <span>{order.selections.map(selection => selection.meal.name).join(' · ')}</span>
+              <b>{money(t, order.deduction)}</b>
+            </div>)}</div> : <p className="app-fine">{t('No earlier orders in this demo.', 'لا توجد طلبات سابقة في هذا العرض.')}</p>}
+          </div>}
+
+          {area === 'invoices' && <div className="form-stack">
+            <div className="invoice-card">
+              <div className="invoice-card-head"><span><Receipt size={16}/>{t('This month to date', 'الشهر حتى اليوم')}</span><strong>{monthLabel(lang, month)}</strong></div>
+              <dl>
+                <div><dt>{t('Meals', 'الوجبات')}</dt><dd dir="ltr">{toDate.count}</dd></div>
+                <div><dt>{t('Meal value', 'قيمة الوجبات')}</dt><dd dir="ltr">{money(t, toDate.gross)}</dd></div>
+                <div><dt>{t('Company support', 'دعم الشركة')}</dt><dd dir="ltr">−{money(t, roundMoney(toDate.gross - toDate.deduction))}</dd></div>
+                <div className="strong"><dt>{t('Your deduction', 'خصمك')}</dt><dd dir="ltr">{money(t, toDate.deduction)}</dd></div>
+              </dl>
+              <small>{t('Closes at the end of the month, then goes to payroll.', 'تُقفل في نهاية الشهر ثم تُرسل للرواتب.')}</small>
+            </div>
+            <div className="inquire">
+              <h5 className="area-title"><CalendarDays size={15}/>{t('Ask about another month', 'اسأل عن شهر آخر')}</h5>
+              <div className="inquire-row">
+                <select value={askedMonth} onChange={event => setAskedMonth(event.target.value)} aria-label={t('Month', 'الشهر')}>
+                  <option value="">{t('Choose a month', 'اختر شهرًا')}</option>
+                  {askMonths.map(key => <option key={key} value={key}>{monthLabel(lang, key)}</option>)}
+                </select>
+                <button type="button" className="button primary" onClick={() => setAskedMonth(askedMonth || month)}>{t('Inquire', 'استعلام')}</button>
+              </div>
+              {asked && (asked.lines.length ? <div className="invoice-lines">
+                {asked.lines.map(entry => <div className="invoice-line" key={entry.id}>
+                  <span dir="ltr">{entry.service}</span>
+                  <span>{entry.selections.map(selection => selection.meal.name).join(' · ')}</span>
+                  <b>{money(t, entry.deduction)}</b>
+                </div>)}
+                <div className="invoice-line total"><span>{monthLabel(lang, askedMonth)}</span><span>{asked.count} {t('meals', 'وجبة')}</span><b>{money(t, asked.deduction)}</b></div>
+              </div> : <p className="app-fine">{t('No meals billed in this month.', 'لا توجد وجبات مفوترة في هذا الشهر.')}</p>)}
+              {asked && <div className="checkout-total"><span>{t('Deducted from payroll', 'يُخصم من الراتب')}<small>{monthLabel(lang, askedMonth)} · {companyName(t, company)}</small></span><b>{money(t, asked.deduction)}</b></div>}
+            </div>
+            <p className="app-fine">{t('Every figure here is fictional demo data stored in this browser.', 'كل رقم هنا بيانات تجريبية وهمية محفوظة في هذا المتصفح.')}</p>
+          </div>}
         </div>
+
+        <nav className="app-nav" aria-label={t('Employee app sections', 'أقسام تطبيق الموظف')}>
+          <button type="button" aria-selected={area === 'menu'} className={area === 'menu' ? 'active' : ''} onClick={() => { setArea('menu'); setProfile(false) }}><Utensils size={17}/>{t('Menu', 'القائمة')}</button>
+          <button type="button" aria-selected={area === 'orders'} className={area === 'orders' ? 'active' : ''} onClick={() => { setArea('orders'); setProfile(false) }}><QrCode size={17}/>{t('Orders', 'الطلبات')}</button>
+          <button type="button" aria-selected={area === 'invoices'} className={area === 'invoices' ? 'active' : ''} onClick={() => { setArea('invoices'); setProfile(false) }}><Receipt size={17}/>{t('Invoices', 'الفواتير')}</button>
+        </nav>
       </div>
     </div>
   </div>

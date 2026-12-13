@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { ArrowRight, Building2, Check, ChevronRight, ClipboardCheck, Copy, Download, Link2, LogOut, ShieldCheck, Smartphone, Users, Wallet } from 'lucide-react'
-import { companies, companyName, companyInvoiceRows, employeeInvoice, exportCsv, formatDate, invitationUrl, money, monthLabel, monthsBack, roundMoney, tierName, tiers } from '../model'
+import { ArrowRight, Building2, Check, ChevronRight, ClipboardCheck, Copy, Download, LayoutDashboard, Link2, LogOut, ShieldCheck, Smartphone, Store, Users, Wallet } from 'lucide-react'
+import { companies, companyName, companyInvoiceRows, employeeInvoice, exportCsv, formatDate, invitationUrl, money, monthLabel, monthOf, roundMoney, tierName, tiers } from '../model'
 import type { Company, CompanyCaps, Employee, Invite, Lang, Order, Policies, Tier, Translate } from '../model'
 
 type Props = {
@@ -10,11 +10,11 @@ type Props = {
   orders: Order[]; month: string; openInvite: (invite: Invite) => void
 }
 
-type Tab = 'employees' | 'tiers' | 'invoices' | 'invite'
+type Tab = 'dashboard' | 'employees' | 'tiers' | 'invoices' | 'invite'
 
 export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, setCaps, employees, setEmployees, orders, month, openInvite }: Props) {
   const [company, setCompany] = useState<Company | null>(null)
-  const [tab, setTab] = useState<Tab>('employees')
+  const [tab, setTab] = useState<Tab>('dashboard')
   const [selected, setSelected] = useState<string[]>([])
   const [bulkTier, setBulkTier] = useState<Tier>('Balanced')
   const [invoiceMonth, setInvoiceMonth] = useState(month)
@@ -27,7 +27,7 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
 
   function login(id: Company) {
     setLimit(String(policy[id].limit)); setSubsidy(String(policy[id].subsidy)); setCompany(id)
-    setInvite(null); setCopied(false); setSelected([]); setTab('employees'); setNotice('')
+    setInvite(null); setCopied(false); setSelected([]); setTab('dashboard'); setNotice('')
     setInvoiceMonth(month); setInvoiceEmployee(employees.find(employee => employee.company === id)?.id ?? '')
   }
 
@@ -79,7 +79,20 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
     setCaps({ ...caps, [company!]: { ...caps_, [tier]: { ...caps_[tier], [slot]: roundMoney(next) } } })
   }
 
+  const tierSplit = tiers.map(tier => ({ tier, count: staff.filter(employee => employee.tier === tier).length }))
+  const kitchens = new Map<string, number>()
+  orders.filter(order => order.company === company && monthOf(order.service) === invoiceMonth).forEach(order => {
+    order.selections.forEach(selection => {
+      const name = selection.meal.kitchen ?? 'Partner kitchen'
+      kitchens.set(name, roundMoney((kitchens.get(name) ?? 0) + selection.portion))
+    })
+  })
+  const busiest = [...kitchens.entries()].sort((a, b) => b[1] - a[1])[0]
+  const busiestShare = busiest && monthTotals.orders ? Math.round(busiest[1] / monthTotals.orders * 100) : 0
+  const average = staff.length ? roundMoney(monthTotals.deduction / staff.length) : 0
+
   const tabs: [Tab, string, typeof Users][] = [
+    ['dashboard', t('Dashboard', 'اللوحة'), LayoutDashboard],
     ['employees', t('Employees', 'الموظفون'), Users],
     ['tiers', t('Tiers & caps', 'الفئات والسقوف'), ShieldCheck],
     ['invoices', t('Invoices', 'الفواتير'), ClipboardCheck],
@@ -97,6 +110,38 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
         <Icon size={16}/>{label}
       </button>)}
     </div>
+
+    {tab === 'dashboard' && <div className="inner-panel">
+      <div className="panel-title"><h4><LayoutDashboard size={18}/>{t('This month at a glance', 'نظرة على الشهر')}</h4>
+        <input className="payroll-month" type="month" dir="ltr" aria-label={t('Dashboard month', 'شهر اللوحة')} value={invoiceMonth} onChange={event => setInvoiceMonth(event.target.value || month)}/>
+      </div>
+      <div className="stat-grid">
+        <div className="stat-card"><small>{t('Subscribers', 'المشتركون')}</small><strong dir="ltr">{staff.length}</strong><span>{t('on the meal benefit', 'في ميزة الوجبات')}</span></div>
+        <div className="stat-card"><small>{t('Orders', 'الطلبات')}</small><strong dir="ltr">{monthTotals.orders}</strong><span>{monthLabel(lang, invoiceMonth)}</span></div>
+        <div className="stat-card"><small>{t('Payroll deduction', 'خصم الرواتب')}</small><strong dir="ltr">{money(t, monthTotals.deduction)}</strong><span>{t('gross', 'الإجمالي')} {money(t, monthTotals.gross)}</span></div>
+        <div className="stat-card"><small>{t('Average per employee', 'المتوسط للموظف')}</small><strong dir="ltr">{money(t, average)}</strong><span>{t('this month', 'هذا الشهر')}</span></div>
+      </div>
+      <div className="dash-split">
+        <div className="dash-block">
+          <h4><ShieldCheck size={16}/>{t('Tier split', 'توزيع الفئات')}</h4>
+          {tierSplit.map(({ tier, count }) => <div className="split-row" key={tier}>
+            <span>{tierName(t, tier)}</span>
+            <div className="split-track"><i style={{ width: (staff.length ? Math.round(count / staff.length * 100) : 0) + '%' }}/></div>
+            <b dir="ltr">{count}</b>
+          </div>)}
+        </div>
+        <div className="dash-block">
+          <h4><Store size={16}/>{t('Busiest kitchen', 'أكثر مطبخ طلبًا')}</h4>
+          {busiest ? <>
+            <strong className="dash-hero">{busiest[0]}</strong>
+            <p>{Number(busiest[1].toFixed(2))} {t('meals', 'وجبة')} · {busiestShare}% {t('of the month', 'من الشهر')}</p>
+            <div className="split-track wide"><i style={{ width: Math.min(100, busiestShare) + '%' }}/></div>
+          </> : <p className="empty">{t('No meals billed in this month yet.', 'لا توجد وجبات مفوترة في هذا الشهر بعد.')}</p>}
+          <p className="app-fine">{t('Every figure is fictional demo data stored in this browser.', 'كل الأرقام بيانات تجريبية وهمية محفوظة في هذا المتصفح.')}</p>
+        </div>
+      </div>
+      <p className="app-fine">{t('Figures follow the month above and update the moment you change a tier or place an order.', 'الأرقام تتبع الشهر المحدد وتتحدث فور تغيير فئة أو تسجيل طلب.')}</p>
+    </div>}
 
     {tab === 'employees' && <div className="inner-panel">
       <div className="panel-title"><h4><Users size={18}/>{t('Subscribed employees', 'الموظفون المشتركون')}</h4><span>{t('Tier is set per employee', 'الفئة تُحدد لكل موظف')}</span></div>

@@ -475,3 +475,95 @@ tr.total-row td { border-top: 2px solid var(--ink); font-weight: 650; }
   .registered { flex-wrap: wrap; }
   .registered .button { margin-inline-start: 0; }
 }
+
+/* ------------------------------------------------- employee app shell
+   The phone opens straight on the menu. No wizard, no step strip: a header
+   with the employee, his tier and his invoice to date, then three areas. */
+.app-shell { display: flex; flex-direction: column; }
+.app-head { display: flex; align-items: center; gap: 9px; padding: 11px 13px; border-bottom: 1px solid var(--line-soft); background: var(--cream); }
+.avatar { display: grid; flex: none; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--saffron); color: #23160A; font-size: 12px; font-weight: 700; }
+.app-head .who { display: grid; gap: 2px; min-width: 0; }
+.app-head .who strong { font-size: 12.5px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tier-pill { display: inline-flex; width: fit-content; padding: 1px 7px; border-radius: 99px; background: var(--saffron-wash); color: var(--saffron-deep); font-size: 10px; font-weight: 700; }
+.app-head .spent { display: grid; gap: 1px; margin-inline-start: auto; text-align: end; }
+.app-head .spent small { color: var(--muted); font-size: 9.5px; }
+.app-head .spent b { font-size: 12.5px; }
+.profile-link { display: grid; flex: none; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 50%; background: var(--paper); color: var(--ink-soft); }
+.app-nav { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line-soft); background: var(--cream); }
+.app-nav button { display: grid; justify-items: center; gap: 3px; padding: 8px 4px 9px; color: var(--muted); font-size: 10px; font-weight: 650; }
+.app-nav button.active { color: var(--saffron-deep); }
+.profile-sheet { margin: 0 13px 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); box-shadow: 0 12px 24px -18px #16120E66; }
+.profile-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.profile-head strong { font-size: 14px; }
+.profile-sheet dl { display: grid; gap: 5px; margin: 0 0 8px; }
+.profile-sheet dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-bottom: 4px; border-bottom: 1px solid var(--line-soft); font-size: 11.5px; }
+.profile-sheet dt { color: var(--muted); }
+.profile-sheet dd { margin: 0; font-weight: 650; }
+.meal-row { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); font-size: 12px; }
+.meal-row > span:first-child { min-width: 0; flex: 1; }
+.meal-row strong { display: block; font-weight: 650; }
+.meal-row small { display: block; margin-top: 1px; color: var(--muted); font-size: 11px; }
+.meal-row > b { white-space: nowrap; }
+.add-meal { display: inline-flex; flex: none; align-items: center; gap: 3px; padding: 5px 9px; border-radius: 99px; background: var(--saffron-wash); color: var(--saffron-deep); font-size: 11px; font-weight: 700; }
+.add-meal:hover { background: var(--saffron); color: #23160A; }
+.qty { display: inline-flex; flex: none; align-items: center; gap: 5px; }
+.qty button { display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--line); border-radius: 7px; background: var(--paper); }
+.qty b { min-width: 12px; text-align: center; font-size: 12px; }
+.cart-bar { display: flex; align-items: center; gap: 8px; margin-top: 2px; padding: 9px 10px; border: 1px solid var(--saffron-line); border-radius: 10px; background: var(--saffron-wash); }
+.cart-bar > span { display: grid; min-width: 0; }
+.cart-bar strong { font-size: 12px; }
+.cart-bar small { color: #7A4306; font-size: 10.5px; }
+.cart-bar > b { margin-inline-start: auto; font-size: 13px; color: #7A4306; }
+.cart-bar .button { min-height: 34px; padding: 6px 12px; font-size: 12px; }
+.pickup-card { display: flex; align-items: center; gap: 9px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--cream); }
+.pickup-card strong { display: block; font-size: 12.5px; }
+.pickup-card small { color: var(--muted); font-size: 11px; }
+.order-card { display: grid; gap: 8px; padding: 11px; border: 1px solid var(--line); border-radius: 10px; }
+.order-head { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
+.order-head strong { font-size: 13px; }
+.order-head small { display: block; color: var(--muted); font-size: 11px; }
+.status-pill { flex: none; padding: 2px 8px; border-radius: 99px; background: var(--saffron-wash); color: var(--saffron-deep); font-size: 10px; font-weight: 700; }
+.order-items { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.order-items li { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-bottom: 3px; border-bottom: 1px solid var(--line-soft); font-size: 11.5px; }
+.order-items small { color: var(--muted); font-size: 10.5px; white-space: nowrap; }
+.area-title { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-family: Poppins, Inter, sans-serif; font-size: 12px; font-weight: 650; }
+.area-title svg { color: var(--saffron-deep); }
+.invoice-card { padding: 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--cream); }
+.invoice-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; font-size: 12px; font-weight: 650; }
+.invoice-card-head span { display: inline-flex; align-items: center; gap: 5px; }
+.invoice-card-head svg { color: var(--saffron-deep); }
+.invoice-card dl { display: grid; gap: 4px; margin: 0 0 6px; }
+.invoice-card dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 11.5px; }
+.invoice-card dt { color: var(--muted); }
+.invoice-card dd { margin: 0; font-weight: 650; }
+.invoice-card dl > div.strong { margin-top: 3px; padding-top: 5px; border-top: 1px solid var(--saffron-line); font-size: 12.5px; }
+.invoice-card dl > div.strong dt, .invoice-card dl > div.strong dd { color: var(--saffron-deep); font-weight: 700; }
+.invoice-card > small { color: var(--muted); font-size: 10.5px; }
+.inquire { display: grid; gap: 7px; }
+.inquire-row { display: flex; align-items: center; gap: 7px; }
+.inquire-row select { flex: 1; min-width: 0; }
+.inquire-row .button { flex: none; min-height: 38px; padding: 7px 13px; font-size: 12px; }
+.manual-add { margin-top: var(--s4); padding-top: var(--s4); border-top: 1px solid var(--line-soft); }
+.manual-add h4 { margin-bottom: 8px; }
+
+/* ------------------------------------------------------- HR dashboard */
+.stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s3); margin: var(--s3) 0 var(--s4); }
+.stat-card { display: grid; gap: 2px; padding: 13px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--cream); }
+.stat-card small { color: var(--muted); font-size: 11.5px; font-weight: 600; }
+.stat-card strong { font-family: Poppins, Inter, sans-serif; font-size: 21px; font-weight: 700; letter-spacing: -.03em; }
+.stat-card span { color: var(--muted); font-size: 10.5px; }
+.dash-split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
+.dash-block { padding: 14px; border: 1px solid var(--line); border-radius: 10px; }
+.dash-block h4 { margin-bottom: 10px; }
+.split-row { display: grid; grid-template-columns: 78px 1fr 22px; align-items: center; gap: 8px; margin-bottom: 7px; font-size: 12px; }
+.split-row span { color: var(--ink-soft); }
+.split-row b { text-align: end; font-size: 12px; }
+.split-track { height: 8px; border-radius: 99px; background: var(--cream-deep); overflow: hidden; }
+.split-track i { display: block; height: 100%; border-radius: 99px; background: var(--saffron); }
+.split-track.wide { height: 10px; }
+.dash-hero { display: block; font-family: Poppins, Inter, sans-serif; font-size: 17px; font-weight: 700; letter-spacing: -.02em; }
+.dash-block p { margin: 2px 0 8px; color: var(--muted); font-size: 12px; }
+@media (max-width: 900px) {
+  .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dash-split { grid-template-columns: 1fr; }
+}
