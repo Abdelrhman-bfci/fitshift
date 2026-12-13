@@ -1,18 +1,19 @@
 import { useState } from 'react'
 import { ArrowRight, Building2, Check, ChevronRight, ClipboardCheck, Copy, Download, LayoutDashboard, Link2, LogOut, ShieldCheck, Smartphone, Store, UserMinus, Users, Wallet } from 'lucide-react'
-import { companies, companyName, companyInvoiceRows, employeeInvoice, exportCsv, formatDate, invitationUrl, mealName, mealKitchen, money, monthLabel, monthOf, roundMoney, tierName, tiers } from '../model'
-import type { Company, CompanyCaps, Employee, Invite, Lang, Order, Policies, Tier, Translate } from '../model'
+import { companies, companyName, companyInvoiceRows, employeeInvoice, exportCsv, formatDate, invitationUrl, invoiceAmount, mealKitchen, mealName, money, monthLabel, monthMoney, monthOf, roundMoney, tierName, tiers } from '../model'
+import type { Commercial, Company, CompanyCaps, Employee, Invite, Lang, Order, Policies, Tier, Translate } from '../model'
 
 type Props = {
   t: Translate; lang: Lang; policy: Policies; setPolicy: (value: Policies) => void
   caps: CompanyCaps; setCaps: (value: CompanyCaps) => void
   employees: Employee[]; setEmployees: (value: Employee[]) => void
   orders: Order[]; month: string; openInvite: (invite: Invite) => void
+  commercial: Commercial; setCommercial: (value: Commercial) => void
 }
 
-type Tab = 'dashboard' | 'employees' | 'tiers' | 'invoices' | 'invite'
+type Tab = 'dashboard' | 'money' | 'employees' | 'tiers' | 'invoices' | 'invite'
 
-export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, setCaps, employees, setEmployees, orders, month, openInvite }: Props) {
+export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, setCaps, employees, setEmployees, orders, month, openInvite, commercial, setCommercial }: Props) {
   const [company, setCompany] = useState<Company | null>(null)
   const [tab, setTab] = useState<Tab>('dashboard')
   const [selected, setSelected] = useState<string[]>([])
@@ -93,9 +94,19 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
   const totalMeals = roundMoney(kitchenRows.reduce((sum, [, meals]) => sum + meals, 0))
   const busiest = kitchenRows[0]
   const average = active.length ? roundMoney(monthTotals.deduction / active.length) : 0
+  const flow = monthMoney(orders, employees, company, invoiceMonth, policy[company].subsidy, commercial)
+  const payoutRows = [...orders.filter(order => order.company === company && monthOf(order.service) === invoiceMonth)
+    .flatMap(order => order.selections.map(selection => ({ kitchen: mealKitchen(selection.meal), value: invoiceAmount(selection.meal, selection.portion), portion: selection.portion })))
+    .reduce((rows, entry) => {
+      const row = rows.get(entry.kitchen) ?? { kitchen: entry.kitchen, meals: 0, value: 0 }
+      row.meals = roundMoney(row.meals + entry.portion); row.value = roundMoney(row.value + entry.value)
+      rows.set(entry.kitchen, row); return rows
+    }, new Map<string, { kitchen: string; meals: number; value: number }>()).values()]
+    .sort((a, b) => b.value - a.value)
 
   const tabs: [Tab, string, typeof Users][] = [
     ['dashboard', t('Dashboard', 'اللوحة'), LayoutDashboard],
+    ['money', t('Money', 'المال'), Wallet],
     ['employees', t('Employees', 'الموظفون'), Users],
     ['tiers', t('Tiers & caps', 'الفئات والسقوف'), ShieldCheck],
     ['invoices', t('Invoices', 'الفواتير'), ClipboardCheck],
@@ -151,6 +162,42 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
         </div>
       </div>
       <p className="app-fine">{t('Figures follow the month above and update the moment you change a tier or place an order.', 'الأرقام تتبع الشهر المحدد وتتحدث فور تغيير فئة أو تسجيل طلب.')}</p>
+    </div>}
+
+    {tab === 'money' && <div className="inner-panel">
+      <div className="panel-title"><h4><Wallet size={18}/>{t('Money flow', 'حركة المال')}</h4>
+        <input className="payroll-month" type="month" dir="ltr" aria-label={t('Money month', 'شهر المال')} value={invoiceMonth} onChange={event => setInvoiceMonth(event.target.value || month)}/>
+      </div>
+      <div className="stat-grid five">
+        <div className="stat-card"><small>{t('Meal value', 'قيمة الوجبات')}</small><strong dir="ltr">{money(t, flow.gross)}</strong><span>{monthTotals.orders} {t('meals billed', 'وجبة مفوترة')}</span></div>
+        <div className="stat-card"><small>{t('Company support', 'دعم الشركة')}</small><strong dir="ltr">{money(t, flow.support)}</strong><span>{policy[company].subsidy}% {t('of the meal value', 'من قيمة الوجبات')}</span></div>
+        <div className="stat-card"><small>{t('Payroll deductions', 'خصومات الرواتب')}</small><strong dir="ltr">{money(t, flow.deduction)}</strong><span>{roundMoney(100 - policy[company].subsidy)}% {t('carried by employees', 'يتحملها الموظفون')}</span></div>
+        <div className="stat-card"><small>{t('Kitchen payouts', 'مدفوعات المطابخ')}</small><strong dir="ltr">{money(t, flow.kitchenNet)}</strong><span>{t('net of', 'بعد خصم')} {commercial.commission}% {t('commission', 'عمولة')}</span></div>
+        <div className="stat-card highlight"><small>{t('FitShift revenue', 'إيراد FitShift')}</small><strong dir="ltr">{money(t, flow.revenue)}</strong><span>{money(t, flow.kitchenFee)} {t('commission +', 'عمولة +')} {money(t, flow.subscription)} {t('subscriptions', 'اشتراكات')}</span></div>
+      </div>
+      <div className="dash-split">
+        <div className="dash-block">
+          <h4><Store size={16}/>{t('What each kitchen is paid', 'ما يُدفع لكل مطبخ')}</h4>
+          {payoutRows.length ? <div className="settle-table">
+            <div className="settle-head"><span>{t('Kitchen', 'المطبخ')}</span><span>{t('Meals', 'الوجبات')}</span><span>{t('Meal value', 'قيمة الوجبات')}</span><span>{t('Paid', 'المدفوع')}</span></div>
+            {payoutRows.map(row => <div className="settle-row" key={row.kitchen}>
+              <span>{row.kitchen}</span><b dir="ltr">{Number(row.meals.toFixed(2))}</b><b dir="ltr">{money(t, row.value)}</b><b dir="ltr">{money(t, roundMoney(row.value * (100 - commercial.commission) / 100))}</b>
+            </div>)}
+            <div className="settle-row total"><span>{t('Total', 'الإجمالي')}</span><b dir="ltr">{Number(payoutRows.reduce((sum, row) => sum + row.meals, 0).toFixed(2))}</b><b dir="ltr">{money(t, flow.gross)}</b><b dir="ltr">{money(t, flow.kitchenNet)}</b></div>
+          </div> : <p className="empty">{t('No meals billed in this month yet.', 'لا توجد وجبات مفوترة في هذا الشهر بعد.')}</p>}
+          <p className="app-fine">{t('Kitchens are paid weekly for the meals they delivered that week. The company is invoiced once a month.', 'تُدفع للمطابخ أسبوعيًا عن وجبات ذلك الأسبوع. والشركة تُفوتر مرة كل شهر.')}</p>
+        </div>
+        <div className="dash-block">
+          <h4><Wallet size={16}/>{t('Commercial parameters', 'المعاملات التجارية')}</h4>
+          <div className="param-row">
+            <label>{t('Kitchen commission %', 'عمولة المطابخ %')}<input type="number" min="0" max="100" step="0.5" value={commercial.commission} onChange={event => setCommercial({ ...commercial, commission: Math.max(0, Math.min(100, Number(event.target.value) || 0)) })}/></label>
+            <label>{t('Subscription per employee (EGP/month)', 'اشتراك لكل موظف (ج.م./شهر)')}<input type="number" min="0" max="5000" step="1" value={commercial.seatFee} onChange={event => setCommercial({ ...commercial, seatFee: Math.max(0, Math.min(5000, Number(event.target.value) || 0)) })}/></label>
+            <label>{t('Company support % (set in Invite link)', 'دعم الشركة % (يُضبط في رابط الدعوة)')}<input type="number" value={policy[company].subsidy} readOnly/></label>
+          </div>
+          <p className="app-fine">{t('The meal value splits into company support and payroll deductions, and the kitchens are paid that value minus commission. FitShift earns the commission plus the subscription fee.', 'قيمة الوجبات تنقسم إلى دعم الشركة وخصومات الرواتب، وتُدفع للمطابخ هذه القيمة بعد العمولة. وتحقق FitShift العمولة مضافًا إليها رسوم الاشتراك.')}</p>
+        </div>
+      </div>
+      <p className="app-fine">{t('Fictional demo data in this browser. No real invoice, payout or payroll file is created.', 'بيانات تجريبية وهمية في هذا المتصفح. لا تُنشأ فاتورة أو دفعة أو ملف رواتب حقيقي.')}</p>
     </div>}
 
     {tab === 'employees' && <div className="inner-panel">

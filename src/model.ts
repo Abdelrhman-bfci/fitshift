@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react'
 export type Lang = 'en' | 'ar'
 export type Translate = (en: string, ar: string) => string
 export const companies = {
-  nile: { name: 'Nile Engineering Factory', ar: 'مصنع النيل للهندسة', location: '10th of Ramadan', locationAr: 'العاشر من رمضان', code: 'NILE-2026', limit: 1800, subsidy: 30 },
-  tech: { name: 'TechEgypt Corp', ar: 'تك إيجيبت', location: 'New Cairo', locationAr: 'القاهرة الجديدة', code: 'TECH-2026', limit: 2400, subsidy: 25 },
+  nile: { name: 'Nile Engineering Factory', ar: 'مصنع النيل للهندسة', location: '10th of Ramadan', locationAr: 'العاشر من رمضان', code: 'NILE-2026', limit: 1800, subsidy: 50 },
+  tech: { name: 'TechEgypt Corp', ar: 'تك إيجيبت', location: 'New Cairo', locationAr: 'القاهرة الجديدة', code: 'TECH-2026', limit: 2400, subsidy: 50 },
 } as const
 export type Company = keyof typeof companies
 export type Policy = { limit: number; subsidy: number }
@@ -26,6 +26,24 @@ export type Order = {
 export const policies: Policies = {
   nile: { limit: companies.nile.limit, subsidy: companies.nile.subsidy },
   tech: { limit: companies.tech.limit, subsidy: companies.tech.subsidy },
+}
+/* Commercial parameters. Neither is a hidden constant: HR sets both on the
+   money screen, so the demo can carry the real numbers when they are fixed. */
+export type Commercial = { commission: number; seatFee: number }
+export const defaultCommercial: Commercial = { commission: 10, seatFee: 30 }
+export function monthMoney(orders: Order[], employees: Employee[], company: Company, month: string, subsidy: number, commercial: Commercial) {
+  const rows = companyInvoiceRows(orders, employees, company, month, subsidy)
+  const gross = roundMoney(rows.reduce((sum, row) => sum + row.gross, 0))
+  const deduction = roundMoney(rows.reduce((sum, row) => sum + row.deduction, 0))
+  const support = roundMoney(gross - deduction)
+  const kitchenFee = roundMoney(gross * commercial.commission / 100)
+  const seats = employees.filter(employee => employee.company === company && !employee.left).length
+  const subscription = roundMoney(seats * commercial.seatFee)
+  return {
+    gross, support, deduction,
+    kitchenFee, kitchenNet: roundMoney(gross - kitchenFee),
+    seats, subscription, revenue: roundMoney(kitchenFee + subscription),
+  }
 }
 export const baseMeals: Meal[] = [
   { id: 'foul', name: 'Baladi Ful & Egg', ar: 'فول بلدي وبيض', tier: 'Essential', slot: 'breakfast', weight: 290, calories: 440, protein: 23, carbs: 55, fat: 14, price: 48, kitchen: 'Balad Kitchen' },

@@ -3,8 +3,8 @@ import { Building2, ChefHat, Smartphone } from 'lucide-react'
 import CompanyLoginPortal from './CompanyLoginPortal'
 import EmployeeMobileJourney from './EmployeeMobileJourney'
 import RestaurantPortal from './RestaurantPortal'
-import { baseMeals, defaultCaps, inviteFromPath, policies, schedule, seedEmployees, seedKitchens, seedOrders, useStored } from '../model'
-import type { CompanyCaps, Employee, Invite, KitchenState, Lang, Meal, Order, Translate } from '../model'
+import { baseMeals, defaultCaps, defaultCommercial, inviteFromPath, policies, schedule, seedEmployees, seedKitchens, seedOrders, useStored } from '../model'
+import type { Commercial, CompanyCaps, Employee, Invite, KitchenState, Lang, Meal, Order, Translate } from '../model'
 
 export default function InteractivePortalAndApp({ lang, t }: { lang: Lang; t: Translate }) {
   const [sharedInvite] = useState(inviteFromPath)
@@ -15,6 +15,7 @@ export default function InteractivePortalAndApp({ lang, t }: { lang: Lang; t: Tr
   const [employees, setEmployees] = useStored<Employee[]>('employees', seedEmployees)
   const [orders, setOrders] = useStored<Order[]>('orders', seedOrders)
   const [kitchens, setKitchens] = useStored<KitchenState[]>('kitchens', seedKitchens)
+  const [commercial, setCommercial] = useStored<Commercial>('commercial', defaultCommercial)
   const [invite, setInvite] = useState<Invite | null>(sharedInvite)
   const [journey, setJourney] = useState(0)
   const [now, setNow] = useState(() => new Date())
@@ -41,7 +42,7 @@ export default function InteractivePortalAndApp({ lang, t }: { lang: Lang; t: Tr
     <div className="roles" role="group" aria-label={t('Choose a role', 'اختر دورًا')}>
       {tabs.map(([Icon, title, desc], i) => <button type="button" key={i} aria-pressed={role === i} onClick={() => setRole(i)}><span className="role-icon"><Icon size={22}/></span><span><strong>{title}</strong><small>{desc}</small></span></button>)}
     </div>
-    <div hidden={role !== 0}><CompanyLoginPortal t={t} lang={lang} policy={policy} setPolicy={setPolicy} caps={caps} setCaps={setCaps} employees={employees} setEmployees={setEmployees} orders={orders} month={delivery.month} openInvite={next => {
+    <div hidden={role !== 0}><CompanyLoginPortal t={t} lang={lang} policy={policy} setPolicy={setPolicy} caps={caps} setCaps={setCaps} employees={employees} setEmployees={setEmployees} orders={orders} month={delivery.month} commercial={commercial} setCommercial={setCommercial} openInvite={next => {
       setInvite(next); setJourney(value => value + 1); setRole(1)
       requestAnimationFrame(() => document.querySelector('.roles')?.scrollIntoView({ block: 'start' }))
     }}/></div>
