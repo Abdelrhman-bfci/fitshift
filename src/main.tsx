@@ -23,7 +23,7 @@ function App() {
     <a className="skip-link" href="#main">{t('Skip to content', 'انتقل إلى المحتوى')}</a>
     <Navbar lang={lang} setLang={setLang} t={t}/>
     <main id="main">
-      <HeroVideoShowcase t={t} lang={lang}/>
+      <HeroVideoShowcase t={t}/>
       <InteractivePortalAndApp lang={lang} t={t}/>
       <BusinessModelDiagram t={t}/>
       <PitchDeckViewer t={t}/>
