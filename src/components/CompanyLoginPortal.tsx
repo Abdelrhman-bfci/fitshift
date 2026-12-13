@@ -171,9 +171,9 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
       <div className="stat-grid five">
         <div className="stat-card"><small>{t('Company pre-funds the month', 'الشركة تمول الشهر مقدمًا')}</small><strong dir="ltr">{money(t, flow.collected)}</strong><span>{t('support + employees’ expected share', 'الدعم + حصة الموظفين المتوقعة')}</span></div>
         <div className="stat-card"><small>{t('Company support', 'دعم الشركة')}</small><strong dir="ltr">{money(t, flow.support)}</strong><span>{policy[company].subsidy}% {t('paid by the company', 'تدفعها الشركة')}</span></div>
-        <div className="stat-card"><small>{t('Employee top-ups', 'شحن الموظفين')}</small><strong dir="ltr">{money(t, flow.topUp)}</strong><span>{roundMoney(100 - policy[company].subsidy)}% {t('from payroll on the 1st', 'من الراتب في أول الشهر')}</span></div>
+        <div className="stat-card"><small>{t('Employees’ share', 'حصة الموظفين')}</small><strong dir="ltr">{money(t, flow.topUp)}</strong><span>{roundMoney(100 - policy[company].subsidy)}% {t('deducted at month end', 'تُخصم نهاية الشهر')}</span></div>
         <div className="stat-card"><small>{t('Spent by employees', 'مصروف الموظفين')}</small><strong dir="ltr">{money(t, flow.spent)}</strong><span>{monthTotals.orders} {t('orders billed', 'طلبًا مفوترًا')}</span></div>
-        <div className="stat-card"><small>{t('Unspent at settlement', 'غير مصروف عند التسوية')}</small><strong dir="ltr">{money(t, flow.unspent)}</strong><span>{t('returned when the month closes', 'يُرد عند إقفال الشهر')}</span></div>
+        <div className="stat-card"><small>{t('Unspent credit', 'رصيد غير مصروف')}</small><strong dir="ltr">{money(t, flow.unspent)}</strong><span>{t('returns to the company at month close', 'يعود للشركة عند إقفال الشهر')}</span></div>
       </div>
       <div className="dash-split">
         <div className="dash-block">
@@ -185,8 +185,8 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
             </div>)}
             <div className="settle-row total"><span>{t('Total', 'الإجمالي')}</span><b dir="ltr">{Number(payoutRows.reduce((sum, row) => sum + row.meals, 0).toFixed(2))}</b><b dir="ltr">{money(t, flow.spent)}</b><b dir="ltr">{money(t, flow.kitchenNet)}</b></div>
           </div> : <p className="empty">{t('No meals billed in this month yet.', 'لا توجد وجبات مفوترة في هذا الشهر بعد.')}</p>}
-          <p className="app-fine">{t('Kitchens are paid weekly, net of commission. With the company pre-funding the month, that money is already in hand; without it, FitShift carries the gap until settlement.', 'تُدفع للمطابخ أسبوعيًا بعد العمولة. مع تمويل الشركة المسبق يكون المال متاحًا، وبدونه تتحمل FitShift الفرق حتى التسوية.')}</p>
-          <div className="carry-note"><strong>{t('If a company refuses to pre-fund', 'إذا رفضت الشركة التمويل المسبق')}</strong><span>{t('FitShift carries up to', 'تتحمل FitShift حتى')} <b dir="ltr">{money(t, flow.collected)}</b> {t('until the month-end settlement, when the employee share comes out of payroll and the company is invoiced.', 'حتى تسوية نهاية الشهر، حيث تُخصم حصة الموظف من الرواتب وتُفوتر الشركة.')}</span></div>
+          <p className="app-fine">{t('Kitchens are paid weekly, net of commission, out of the month the company has already funded. FitShift carries nothing at any point.', 'تُدفع للمطابخ أسبوعيًا بعد العمولة من الشهر الذي موّلته الشركة مقدمًا. لا تتحمل FitShift أي مبلغ في أي مرحلة.')}</p>
+          <div className="carry-note"><strong>{t('How the month settles', 'كيف تُسوى الشهر')}</strong><span>{t('The company funds the month up front. Employees are deducted their share at month end. Whatever credit is unspent returns to the company at close, so FitShift carries nothing.', 'تمول الشركة الشهر مقدمًا، وتُخصم حصة الموظفين نهاية الشهر، ويعود الرصيد غير المصروف للشركة عند الإقفال. لا تتحمل FitShift شيئًا.')}</span></div>
           <div className="revenue-line"><span>{t('FitShift revenue', 'إيراد FitShift')}</span><b dir="ltr">{money(t, flow.revenue)}</b><small>{money(t, flow.kitchenFee)} {t('commission +', 'عمولة +')} {money(t, flow.subscription)} {t('subscriptions', 'اشتراكات')}</small></div>
         </div>
         <div className="dash-block">
