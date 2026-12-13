@@ -441,7 +441,7 @@ tr.total-row td { border-top: 2px solid var(--ink); font-weight: 650; }
 /* ------------------------------------------------------- restaurant menu */
 .scan-box { display: grid; gap: 10px; margin-bottom: var(--s4); padding: 12px; border: 1px dashed var(--line); border-radius: 10px; }
 .scan-drop { display: grid; justify-items: center; gap: 4px; padding: 16px; border-radius: 8px; background: var(--cream); text-align: center; cursor: pointer; }
-.scan-drop input { display: none; }
+.scan-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 .scan-drop span { font-size: 13px; font-weight: 600; }
 .scan-drop small { color: var(--muted); font-size: 11px; }
 .scan-lang { display: flex; gap: 4px; }
