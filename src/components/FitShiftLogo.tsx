@@ -1,11 +1,14 @@
 import type { Lang } from '../model'
 
-// FitShift symbol: one lowercase f, drawn as a single continuous stroke.
-// It is the whole mark, so it has to carry the brand at 16px and on a slide.
+// FitShift symbol: a plate with a bite taken out of it, drawn as one path.
+// A disc of radius 40 with a shallow scoop out of the top right - 40 per cent of
+// the radius deep, opening turned to -30 degrees, entry corners filleted - so it
+// reads as a bitten plate and not as a mouth, from 440 px down to 16 px.
+const MARK = 'M85.995 45.365A40.0 40.0 0 1 1 60.583 8.753A3.0 3.0 0 0 1 62.387 12.323A24.0 24.0 0 0 0 83.281 42.427A3.0 3.0 0 0 1 85.995 45.365Z'
+
 export function FitShiftMark({ size = 30 }: { size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 100 100" fill="none" aria-hidden="true" focusable="false">
-    <path d="M42 88V44a20 20 0 0 1 20-20h4" stroke="#FF9A0A" strokeWidth="16" fill="none" strokeLinecap="round" />
-    <path d="M24 52h38" stroke="#FF9A0A" strokeWidth="16" strokeLinecap="round" />
+  return <svg width={size} height={size} viewBox="0 0 92 92" aria-hidden="true" focusable="false">
+    <path d={MARK} fill="#FF9A0A" />
   </svg>
 }
 
