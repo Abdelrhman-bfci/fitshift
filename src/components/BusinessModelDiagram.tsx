@@ -2,10 +2,6 @@ import { Building2, ChefHat, CircleDollarSign, Layers3, Sparkles, Truck } from '
 import { FitShiftMark } from './FitShiftLogo'
 import type { Translate } from '../model'
 
-function Connector() {
-  return <svg className="diagram-connector" viewBox="0 0 80 36" fill="none" aria-hidden="true"><path d="M5 18h70" stroke="currentColor" strokeDasharray="5 5" strokeWidth="2"/><path d="m14 10-9 8 9 8m52-16 9 8-9 8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
-}
-
 export default function BusinessModelDiagram({ t }: { t: Translate }) {
   const streams = [
     [CircleDollarSign, t('Restaurant commissions', 'عمولات المطاعم'), t('A commission on fulfilled bulk meal orders.', 'عمولة على طلبات الوجبات المجمّعة المنفّذة.')],
@@ -19,9 +15,7 @@ export default function BusinessModelDiagram({ t }: { t: Translate }) {
     </div>
     <div className="diagram">
       <div className="diagram-node"><div className="role-icon"><Building2 size={24}/></div><h3>{t('Companies & Employees', 'الشركات والموظفون')}</h3><p>{t('Subsidy, consent and pre-orders', 'الدعم والموافقة والطلبات المسبقة')}</p></div>
-      <Connector/>
       <div className="diagram-node platform"><FitShiftMark size={43}/><h3>{t('FitShift Platform', 'منصة FitShift')}</h3><p>{t('Payroll, menus and order batching', 'الرواتب والقوائم وتجميع الطلبات')}</p></div>
-      <Connector/>
       <div className="diagram-node"><div className="role-icon"><ChefHat size={24}/></div><h3>{t('Certified Restaurants & Cloud Kitchens', 'المطاعم المعتمدة والمطابخ السحابية')}</h3><p>{t('Portioned meals and scheduled pickup', 'وجبات موحّدة وتسليم مجدول')}</p></div>
     </div>
     <div className="streams">{streams.map(([Icon, title, detail]) => <article key={title}><Icon size={23}/><h3>{title}</h3><p>{detail}</p></article>)}</div>
