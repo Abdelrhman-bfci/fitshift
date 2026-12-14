@@ -629,6 +629,7 @@ tr.total-row td { border-top: 2px solid var(--ink); font-weight: 650; }
    switch sits above the frame and keeps the same screen in both. */
 .employee-background { position: relative; }
 .employee-background.web { justify-items: stretch; }
+.employee-background.web .frame-switch { justify-self: center; }
 .frame-switch { display: inline-flex; gap: 3px; margin-bottom: var(--s3); padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: var(--cream-deep); }
 .frame-switch button { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 4px 14px; border-radius: 999px; color: var(--ink-soft); font-size: 12px; font-weight: 650; }
 .frame-switch button:hover { color: var(--ink); }
