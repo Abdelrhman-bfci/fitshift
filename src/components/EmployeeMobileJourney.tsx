@@ -119,9 +119,13 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
     addOrder(next); setFreshOrder(next); setCart({}); setNotice(''); setOpenQr(next.id); setArea('orders')
   }
   function macroSwap() {
-    const choices = healthLunches.length > 1 ? healthLunches : baseMeals.filter(meal => meal.tier === tier && meal.slot === 'lunch')
-    if (!day || choices.length < 2) return
-    const nextMeal = choices[(choices.findIndex(meal => meal.id === day.lunch.meal.id) + 1) % choices.length]
+    if (!day) return
+    const choices = healthLunches.filter(meal => meal.id !== day.lunch.meal.id)
+    if (!choices.length) {
+      setHealthNote(t('No other lunch in your tier is open right now, so the swap keeps the dish you already have.', 'مفيش غداء تاني في فئتك متاح من مطبخ مفتوح دلوقتي، فالتبديل بيسيب الطبق اللي عندك زي ما هو.'))
+      return
+    }
+    const nextMeal = choices[0]
     const portion = Math.round(day.lunch.meal.calories * day.lunch.portion / nextMeal.calories * 100) / 100
     setPlan(entries => entries.map((entry, index) => index === dayIndex ? { ...entry, lunch: { meal: nextMeal, portion } } : entry))
   }
