@@ -264,8 +264,8 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
                     return <div className={'switch-row' + (value === 'yes' ? ' on' : '')} key={flag}>
                       <span>{riskName(t, flag)}</span>
                       <span className="answer-pair" role="group" aria-label={riskName(t, flag)}>
-                        <button type="button" aria-pressed={value === 'no'} onClick={() => setFlags({ ...flags, [flag]: 'no' })}>{t('No', 'لا')}</button>
-                        <button type="button" aria-pressed={value === 'yes'} onClick={() => setFlags({ ...flags, [flag]: 'yes' })}>{t('Yes', 'نعم')}</button>
+                        <button type="button" aria-pressed={value === 'no'} onClick={() => setFlags(current => ({ ...current, [flag]: 'no' }))}>{t('No', 'لا')}</button>
+                        <button type="button" aria-pressed={value === 'yes'} onClick={() => setFlags(current => ({ ...current, [flag]: 'yes' }))}>{t('Yes', 'نعم')}</button>
                       </span>
                     </div>
                   })}
