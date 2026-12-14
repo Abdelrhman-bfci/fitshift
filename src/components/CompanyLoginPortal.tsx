@@ -1,52 +1,50 @@
-import { useState } from 'react'
-import { ArrowRight, Building2, Check, ChevronRight, ClipboardCheck, Copy, Download, LayoutDashboard, Link2, LogOut, ShieldCheck, Smartphone, Store, UserMinus, Users, Wallet } from 'lucide-react'
-import { companies, companyName, companyInvoiceRows, employeeInvoice, exportCsv, formatDate, invitationUrl, invoiceAmount, mealKitchen, mealName, money, monthLabel, monthMoney, monthOf, roundMoney, tierName, tiers } from '../model'
-import type { Commercial, Company, CompanyCaps, Employee, Invite, Lang, Order, Policies, Tier, Translate } from '../model'
+import { useEffect, useState } from 'react'
+import { ArrowRight, Building2, Check, ClipboardCheck, Copy, Download, LayoutDashboard, Link2, LogOut, ShieldCheck, Smartphone, Store, UserMinus, UserPlus, Users, Wallet } from 'lucide-react'
+import { companies, companyName, companyInvoiceRows, employeeInvoice, exportCsv, formatDate, invoiceAmount, mealKitchen, mealName, money, monthLabel, monthMoney, monthOf, roundMoney, tierName, tiers } from '../model'
+import type { Commercial, Company, CompanyCaps, Employee, Invite, Lang, Order, Policies, Policy, Tier, Translate } from '../model'
+import { invitationLink, validContact } from '../auth'
+import type { HrSession, Invitation } from '../auth'
+import HrLogin from './HrLogin'
+
+const initialsOf = (value: string) => value.trim().split(/\s+/).slice(0, 2).map(part => part[0] ?? '').join('').toUpperCase() || 'HR'
 
 type Props = {
   t: Translate; lang: Lang; policy: Policies; setPolicy: (value: Policies) => void
   caps: CompanyCaps; setCaps: (value: CompanyCaps) => void
   employees: Employee[]; setEmployees: (value: Employee[]) => void
-  orders: Order[]; month: string; openInvite: (invite: Invite) => void
+  orders: Order[]; month: string; openInvite: (invite: Invite, code: string) => void
   commercial: Commercial; setCommercial: (value: Commercial) => void
+  session: HrSession | null; onSignedIn: (session: HrSession) => void; onSignOut: () => void
+  invitations: Invitation[]; issueInvite: (input: { company: Company; tier: Tier; contact: string; policy: Policy }) => Invitation
 }
 
 type Tab = 'dashboard' | 'money' | 'employees' | 'tiers' | 'invoices' | 'invite'
 
-export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, setCaps, employees, setEmployees, orders, month, openInvite, commercial, setCommercial }: Props) {
-  const [company, setCompany] = useState<Company | null>(null)
+export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, setCaps, employees, setEmployees, orders, month, openInvite, commercial, setCommercial, session, onSignedIn, onSignOut, invitations, issueInvite }: Props) {
+  const company: Company = session?.company ?? 'nile'
   const [tab, setTab] = useState<Tab>('dashboard')
   const [selected, setSelected] = useState<string[]>([])
   const [bulkTier, setBulkTier] = useState<Tier>('Balanced')
   const [invoiceMonth, setInvoiceMonth] = useState(month)
   const [invoiceEmployee, setInvoiceEmployee] = useState('')
-  const [limit, setLimit] = useState('')
-  const [subsidy, setSubsidy] = useState('')
-  const [invite, setInvite] = useState<Invite | null>(null)
-  const [copied, setCopied] = useState(false)
+  const [limit, setLimit] = useState(String(policy[company].limit))
+  const [subsidy, setSubsidy] = useState(String(policy[company].subsidy))
+  const [inviteTier, setInviteTier] = useState<Tier>('Balanced')
+  const [inviteContact, setInviteContact] = useState('')
+  const [inviteError, setInviteError] = useState<'contact' | null>(null)
+  const [created, setCreated] = useState<Invitation | null>(null)
+  const [copied, setCopied] = useState('')
   const [notice, setNotice] = useState('')
 
-  function login(id: Company) {
-    setLimit(String(policy[id].limit)); setSubsidy(String(policy[id].subsidy)); setCompany(id)
-    setInvite(null); setCopied(false); setSelected([]); setTab('dashboard'); setNotice('')
-    setInvoiceMonth(month); setInvoiceEmployee(employees.find(employee => employee.company === id)?.id ?? '')
-  }
+  /* Every sign-in starts the dashboard clean, on the signed-in company. */
+  useEffect(() => {
+    if (!session) return
+    setLimit(String(policy[session.company].limit)); setSubsidy(String(policy[session.company].subsidy))
+    setInvoiceMonth(month); setInvoiceEmployee(employees.find(employee => employee.company === session.company)?.id ?? '')
+    setSelected([]); setTab('dashboard'); setNotice(''); setCreated(null); setCopied(''); setInviteContact(''); setInviteError(null)
+  }, [session?.email])
 
-  if (!company) return <div className="portal-panel login-panel">
-    <div className="login-art"><span className="login-icon"><Building2 size={32}/></span>
-      <h3>{t('A simpler meal benefit.', 'ميزة وجبات أبسط.')}</h3>
-      <p>{t('Set each employee’s tier and caps, watch the subscriptions, and close the month with one invoice per employee.', 'حدد فئة كل موظف وسقوفه، وتابع الاشتراكات، وأقفل الشهر بفاتورة لكل موظف.')}</p>
-      <div><ShieldCheck size={16}/>{t('Capped payroll deductions', 'خصومات بسقف محدد')}</div>
-    </div>
-    <div className="login-content">
-      <h3>{t('Company HR Login', 'دخول الموارد البشرية')}</h3>
-      <p>{t('Choose a demo company to open its dashboard.', 'اختر شركة تجريبية لفتح لوحة التحكم.')}</p>
-      {(Object.keys(companies) as Company[]).map(id => <button type="button" className="company-choice" key={id} onClick={() => login(id)}>
-        <span className="role-icon">{id === 'nile' ? <Building2 size={21}/> : <Wallet size={21}/>}</span>
-        <span><strong>{companyName(t, id)}</strong><small>{t(companies[id].location, companies[id].locationAr)}</small></span><ChevronRight className="choice-arrow" size={19}/>
-      </button>)}
-    </div>
-  </div>
+  if (!session) return <HrLogin t={t} onSignedIn={onSignedIn}/>
 
   const staff = employees.filter(employee => employee.company === company)
   const active = staff.filter(employee => !employee.left)
@@ -60,7 +58,6 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
   }
   const current = employeeInvoice(orders, company, invoiceEmployee, invoiceMonth, policy[company].subsidy)
   const chosen = employees.find(employee => employee.id === invoiceEmployee && employee.company === company)
-  const url = invite ? invitationUrl(invite) : ''
   const allSelected = staff.length > 0 && selected.length === staff.length
 
   function toggleAll() {
@@ -116,7 +113,11 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
   return <div className="portal-panel dashboard">
     <div className="dashboard-title"><span className="role-icon"><Building2 size={24}/></span>
       <div><h3>{companyName(t, company)}</h3><p>{t('Company HR Dashboard · ' + staff.length + ' subscribed employees', 'لوحة الموارد البشرية · ' + staff.length + ' موظفًا مشتركًا')}</p></div>
-      <button type="button" className="button outline" onClick={() => setCompany(null)}><LogOut size={17}/>{t('Switch company', 'بدّل الشركة')}</button>
+      <div className="account-chip">
+        <span className="avatar sm">{initialsOf(session.name)}</span>
+        <span className="account-who"><strong>{session.name}</strong><small dir="ltr">{session.email}</small></span>
+        <button type="button" className="button outline" onClick={onSignOut}><LogOut size={16}/>{t('Sign out', 'خروج')}</button>
+      </div>
     </div>
 
     <div className="hr-tabs" role="tablist" aria-label={t('HR sections', 'أقسام الموارد البشرية')}>
@@ -280,25 +281,53 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
     </div>}
 
     {tab === 'invite' && <div className="inner-panel form-stack">
-      <h4><Link2 size={18}/>{t('Employee invitation', 'دعوة الموظفين')}</h4>
+      <h4><UserPlus size={18}/>{t('Invite an employee', 'دعوة موظف')}</h4>
+      <p className="app-fine">{t('The invitation carries the tier and the monthly credit. The employee opens the link, sets a password, and lands in the app signed in.', 'الدعوة بتحمل الفئة والرصيد الشهري. الموظف بيفتح الرابط، بيعمل كلمة مرور، ويدخل التطبيق مسجل.')}</p>
       <div className="field-grid">
-        <label>{t('Monthly credit limit (EGP)', 'سقف الخصم الشهري (ج.م.)')}<input type="number" required min="1" max="100000" step="0.01" value={limit} onChange={event => { setLimit(event.target.value); setInvite(null) }}/></label>
-        <label>{t('Company subsidy %', 'نسبة دعم الشركة %')}<input type="number" required min="0" max="100" step="0.01" value={subsidy} onChange={event => { setSubsidy(event.target.value); setInvite(null) }}/></label>
+        <label>{t('Employee email or phone', 'إيميل الموظف أو موبايله')}<input dir="ltr" value={inviteContact} aria-invalid={inviteError === 'contact'} onChange={event => { setInviteContact(event.target.value); setInviteError(null) }} placeholder="name@company.example"/></label>
+        <label>{t('Tier', 'الفئة')}<select value={inviteTier} onChange={event => setInviteTier(event.target.value as Tier)}>{tiers.map(tier => <option key={tier} value={tier}>{tierName(t, tier)}</option>)}</select></label>
+        <label>{t('Monthly credit limit (EGP)', 'سقف الرصيد الشهري (ج.م.)')}<input type="number" min="1" max="100000" step="0.01" value={limit} onChange={event => { setLimit(event.target.value); setCreated(null) }}/></label>
+        <label>{t('Company subsidy %', 'نسبة دعم الشركة %')}<input type="number" min="0" max="100" step="0.01" value={subsidy} onChange={event => { setSubsidy(event.target.value); setCreated(null) }}/></label>
       </div>
       <div className="button-row">
         <button className="button primary" type="button" onClick={() => {
-          const next = { limit: roundMoney(Number(limit)), subsidy: roundMoney(Number(subsidy)) }
-          setPolicy({ ...policy, [company]: next }); setInvite({ company, policy: next }); setCopied(false)
-        }}><Link2 size={17}/>{t('Generate invite link', 'أنشئ رابط الدعوة')}</button>
+          if (!validContact(inviteContact)) { setInviteError('contact'); return }
+          const next = { limit: roundMoney(Number(limit) || policy[company].limit), subsidy: roundMoney(Number(subsidy) || 0) }
+          setCreated(issueInvite({ company, tier: inviteTier, contact: inviteContact.trim(), policy: next }))
+          setInviteContact(''); setCopied('')
+        }}><UserPlus size={17}/>{t('Create invitation', 'أنشئ الدعوة')}</button>
       </div>
-      {invite && <div className="invite-box">
-        <label>{t('Employee invite link', 'رابط دعوة الموظف')}<input dir="ltr" readOnly value={url} onFocus={event => event.currentTarget.select()}/></label>
-        <div className="button-row"><button type="button" className="button outline" onClick={async () => {
-          try { await navigator.clipboard.writeText(url); setCopied(true) }
-          catch { const input = document.querySelector<HTMLInputElement>('.invite-box input'); input?.focus(); input?.select() }
-        }}>{copied ? <Check size={16}/> : <Copy size={16}/>} {copied ? t('Copied', 'تم النسخ') : t('Copy', 'نسخ')}</button>
-        <button className="button ink" type="button" onClick={() => openInvite(invite)}><Smartphone size={16}/>{t('Open the employee app', 'افتح تطبيق الموظف')}<ArrowRight size={16}/></button></div>
+      {inviteError === 'contact' && <p className="auth-error" role="alert"><Link2 size={15}/>{t('Write the employee email or phone the invitation goes to.', 'اكتب إيميل الموظف أو موبايله اللي الدعوة رايحة عليه.')}</p>}
+      {created && <div className="invite-box">
+        <label>{t('Invitation link', 'رابط الدعوة')}<input dir="ltr" readOnly value={invitationLink(created.code)} onFocus={event => event.currentTarget.select()}/></label>
+        <div className="invite-code-line"><small>{t('Short code', 'كود قصير')}</small><code dir="ltr">{created.code}</code></div>
+        <div className="button-row">
+          <button type="button" className="button outline" onClick={async () => {
+            try { await navigator.clipboard.writeText(invitationLink(created.code)); setCopied(created.code) }
+            catch { const input = document.querySelector<HTMLInputElement>('.invite-box input'); input?.focus(); input?.select() }
+          }}>{copied === created.code ? <Check size={16}/> : <Copy size={16}/>} {copied === created.code ? t('Copied', 'تم النسخ') : t('Copy link', 'انسخ الرابط')}</button>
+          <button className="button ink" type="button" onClick={() => openInvite({ company: created.company, policy: created.policy }, created.code)}><Smartphone size={16}/>{t('Open the employee app', 'افتح تطبيق الموظف')}<ArrowRight size={16}/></button>
+        </div>
+        <p className="app-fine">{t('Demo only: no email or SMS is sent. Copy the link or the code and open it in this browser.', 'عرض تجريبي: مفيش إيميل أو رسالة بتتبعت. انسخ الرابط أو الكود وافتحه في المتصفح ده.')}</p>
       </div>}
+      <div className="invite-list">
+        <div className="invite-head"><span>{t('Invitation', 'الدعوة')}</span><span>{t('Tier', 'الفئة')}</span><span>{t('Status', 'الحالة')}</span><span/></div>
+        {invitations.filter(entry => entry.company === company).length
+          ? invitations.filter(entry => entry.company === company).map(entry => <div className="invite-row" key={entry.code}>
+            <span className="invite-who"><b dir="ltr">{entry.contact}</b><small dir="ltr">{entry.code}</small></span>
+            <span>{tierName(t, entry.tier)}</span>
+            <span className={entry.status === 'accepted' ? 'invite-status accepted' : 'invite-status'}>{entry.status === 'accepted' ? t('Accepted', 'مقبولة') : t('Pending', 'في الانتظار')}</span>
+            <span className="invite-actions">
+              {entry.status === 'accepted'
+                ? <small>{entry.acceptedName} · <span dir="ltr">{entry.employeeId}</span> · {formatDate((entry.acceptedAt ?? entry.createdAt).slice(0, 10), lang)}</small>
+                : <>
+                  <button type="button" className="chip" onClick={async () => { try { await navigator.clipboard.writeText(invitationLink(entry.code)); setCopied(entry.code) } catch { setCopied('') } }}>{copied === entry.code ? <Check size={12}/> : <Copy size={12}/>}{t('Link', 'الرابط')}</button>
+                  <button type="button" className="chip" onClick={() => openInvite({ company: entry.company, policy: entry.policy }, entry.code)}>{t('Open', 'افتح')}</button>
+                </>}
+            </span>
+          </div>)
+          : <p className="empty">{t('No invitation yet. Create one above.', 'لا توجد دعوات بعد. اعمل دعوة من فوق.')}</p>}
+      </div>
       <p className="app-fine">{t('Demo only. Every name, invoice and deduction on this page is fictional sample data stored in this browser.', 'عرض تجريبي فقط. كل الأسماء والفواتير والخصومات هنا بيانات وهمية محفوظة في هذا المتصفح.')}</p>
     </div>}
   </div>

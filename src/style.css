@@ -205,6 +205,7 @@ section[id], .roles, #main { scroll-margin-top: 84px; }
 .company-choice:hover { border-color: var(--saffron); background: var(--saffron-wash); }
 .choice-arrow { margin-inline-start: auto; color: var(--muted); }
 .demo-note { margin-top: var(--s5); color: var(--muted); font-size: 12px; text-align: center; }
+p.app-fine { color: var(--muted); font-size: 11.5px; line-height: 1.55; }
 .dashboard { padding: var(--s5); }
 .dashboard-title { display: flex; align-items: center; gap: 11px; margin-bottom: var(--s4); }
 .dashboard-title p { margin: 0; }
@@ -707,3 +708,70 @@ tr.total-row td { border-top: 2px solid var(--ink); font-weight: 650; }
 .answer-pair button[aria-pressed=true]:last-child { background: var(--saffron); border-color: var(--saffron); color: #FFFFFF; }
 .switch-row.unanswered { color: var(--muted); }
 .plan-note { padding: 6px 8px; border-radius: 6px; background: var(--cream-deep); }
+
+/* --------------------------------------------------------- sign-in surfaces
+   Company sign-in, employee sign-in and the invitation screens. One accent,
+   the same fields and buttons as the rest of the demo, plus one red state
+   for a rejected password. */
+.auth-form { max-width: 400px; }
+.auth-error { display: flex; align-items: start; gap: 6px; margin: 0; padding: 8px 10px; border: 1px solid #F0C7C7; border-radius: 8px; background: #FFF1F1; color: #A32424 !important; font-size: 12px; }
+.auth-error svg { flex: none; margin-top: 2px; }
+input[aria-invalid=true] { border-color: #D98A8A; background: #FFF8F8; }
+.demo-accounts { display: grid; gap: 6px; margin-top: var(--s4); padding: 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--cream); }
+.demo-accounts > strong { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-soft); font-size: 11.5px; font-weight: 700; }
+.demo-accounts.compact { margin-top: var(--s3); background: var(--cream-deep); }
+.demo-account { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.demo-account > span { display: grid; flex: 1 1 120px; min-width: 0; }
+.demo-account b { font-size: 11.5px; }
+.demo-account small { overflow: hidden; color: var(--muted); font-size: 10.5px; text-overflow: ellipsis; white-space: nowrap; }
+.demo-account code { padding: 2px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--paper); color: var(--ink-soft); font-size: 10.5px; }
+.demo-account .chip { display: inline-flex; align-items: center; gap: 3px; margin-inline-start: auto; }
+/* Who is signed in, in the HR portal header */
+.account-chip { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; padding: 5px 6px 5px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--cream); }
+.avatar.sm { width: 28px; height: 28px; font-size: 10.5px; }
+.account-who { display: grid; line-height: 1.25; }
+.account-who strong { font-size: 12px; font-weight: 650; }
+.account-who small { color: var(--muted); font-size: 10.5px; }
+.account-chip .button { min-height: 30px; padding: 4px 10px; font-size: 11.5px; }
+@media (max-width: 720px) {
+  .dashboard-title { flex-wrap: wrap; }
+  .account-chip { width: 100%; margin-inline-start: 0; justify-content: space-between; border-radius: 10px; }
+}
+/* Who is signed in, under the employee app header */
+.app-account { display: flex; align-items: center; gap: 6px; width: 100%; margin-top: 2px; padding-top: 5px; border-top: 1px dashed var(--line); color: var(--muted); font-size: 10px; }
+.app-account > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-account button { display: inline-flex; align-items: center; gap: 3px; margin-inline-start: auto; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--saffron-deep); font-size: 10px; font-weight: 650; white-space: nowrap; }
+/* Employee auth screens */
+.auth-lead { color: var(--ink-soft); font-size: 12px; }
+.invite-code-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border: 1px dashed var(--saffron-line); border-radius: 8px; background: var(--saffron-wash); }
+.invite-code-line small { color: #4A27C9; font-size: 10.5px; font-weight: 650; }
+.invite-code-line code { color: var(--saffron-deep); font-size: 13px; font-weight: 700; letter-spacing: .06em; }
+.auth-state { display: grid; gap: 8px; justify-items: start; padding: 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--cream-deep); }
+.auth-state .lock-badge { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--paper); color: var(--saffron-deep); }
+.auth-state h4 { font-size: 16px; }
+.auth-state p { color: var(--ink-soft); font-size: 12px; }
+.dead-code { padding: 3px 8px; border-radius: 6px; background: var(--paper); color: var(--muted); font-size: 11px; letter-spacing: .08em; }
+.code-entry { display: flex; align-items: end; gap: 6px; margin-top: var(--s4); padding-top: var(--s3); border-top: 1px dashed var(--line); }
+.code-entry label { flex: 1; }
+.code-entry .button { flex: none; min-height: 38px; padding: 7px 12px; font-size: 12px; }
+.auth-foot { display: flex; align-items: center; gap: 6px; margin-top: var(--s3); color: var(--muted); font-size: 10.5px; line-height: 1.45; }
+.auth-foot svg { flex: none; color: var(--saffron-deep); }
+/* The invitation list on the HR side */
+.invite-list { display: grid; gap: 6px; margin-top: var(--s4); }
+.invite-head, .invite-row { display: grid; grid-template-columns: minmax(0, 1.4fr) .7fr auto minmax(0, 1.3fr); align-items: center; gap: 8px; }
+.invite-head { color: var(--muted); font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.invite-row { padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; font-size: 12px; }
+.invite-who { display: grid; min-width: 0; }
+.invite-who b { overflow: hidden; font-size: 12px; text-overflow: ellipsis; }
+.invite-who small { color: var(--muted); font-size: 10.5px; letter-spacing: .04em; }
+.invite-status { justify-self: start; padding: 2px 8px; border-radius: 99px; background: var(--saffron-wash); color: var(--saffron-deep); font-size: 10px; font-weight: 700; white-space: nowrap; }
+.invite-status.accepted { background: #E4F5EC; color: #2F7D5B; }
+.invite-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: 5px; }
+.invite-actions small { color: var(--muted); font-size: 10.5px; text-align: end; }
+.invite-actions .chip { display: inline-flex; align-items: center; gap: 3px; }
+@media (max-width: 720px) {
+  .invite-head { display: none; }
+  .invite-row { grid-template-columns: 1fr 1fr; }
+  .invite-actions { grid-column: 1 / -1; justify-content: start; }
+  .invite-actions small { text-align: start; }
+}

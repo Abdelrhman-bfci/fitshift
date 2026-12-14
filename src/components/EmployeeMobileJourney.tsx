@@ -1,15 +1,26 @@
 import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { CalendarDays, CircleAlert, Clock3, Lock, MapPin, Minus, Monitor, Plus, QrCode, Receipt, RotateCcw, ShieldCheck, Smartphone, Sparkles, UserRound, Utensils, X } from 'lucide-react'
+import { CalendarDays, CircleAlert, Clock3, Lock, LogOut, MapPin, Minus, Monitor, Plus, QrCode, Receipt, RotateCcw, ShieldCheck, Smartphone, Sparkles, UserRound, Utensils, X } from 'lucide-react'
 import QRCode from 'qrcode'
 import { FitShiftMark } from './FitShiftLogo'
 import { addDays, baseMeals, companies, companyName, employeeInvoice, employeeName, formatDate, grossPrice, kitchenFor, kitchenService, lateBatch, mealKitchen, mealName, mealState, modeFee, money, monthLabel, monthsBack, net, riskFlags, riskName, roundMoney, schedule, slotClock, slotName, slots, slotTime, tierName, walletOf } from '../model'
 import type { CompanyCaps, Employee, Invite, KitchenState, Lang, Meal, Order, Risk, Selection, Tier, Translate } from '../model'
+import EmployeeAuth from './EmployeeAuth'
+import type { AuthResult } from './EmployeeAuth'
+import type { EmployeeSession, Invitation } from '../auth'
 
 type Props = {
   t: Translate; lang: Lang; invite: Invite; meals: Meal[]; orders: Order[]; month: string
   employees: Employee[]; caps: CompanyCaps; kitchens: KitchenState[]
   delivery: ReturnType<typeof schedule>; addOrder: (order: Order) => void
+  session: EmployeeSession | null
+  joinCode: string
+  invitation: Invitation | null
+  invitationState: 'ok' | 'used' | 'unknown'
+  onRegister: (input: { code: string; name: string; email: string; password: string; consent: boolean }) => Promise<AuthResult>
+  onSignIn: (identifier: string, password: string) => Promise<AuthResult>
+  onUseCode: (code: string) => void
+  onSignOut: () => void
 }
 type Area = 'menu' | 'orders' | 'invoices'
 const digitalTime = (seconds: number) => [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map(n => String(n).padStart(2, '0')).join(':')
@@ -24,14 +35,9 @@ function QRLabel({ order, selection, t }: { order: Order; selection: Selection; 
   </div>
 }
 
-export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, month, employees, caps, kitchens, delivery, addOrder }: Props) {
+export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, month, employees, caps, kitchens, delivery, addOrder, session, joinCode, invitation, invitationState, onRegister, onSignIn, onUseCode, onSignOut }: Props) {
   const { company, policy } = invite
-  const [joined, setJoined] = useState(false)
   const [area, setArea] = useState<Area>('menu')
-  const [name, setName] = useState('')
-  const [employeeId, setEmployeeId] = useState('')
-  const [consentAt, setConsentAt] = useState('')
-  const [accepted, setAccepted] = useState(false)
   const [profile, setProfile] = useState(false)
   const [cart, setCart] = useState<Record<string, number>>({})
   const [mode, setMode] = useState<'standard' | 'check' | 'blocked' | 'health'>('standard')
@@ -53,8 +59,8 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
   const [frame, setFrame] = useState<'mobile' | 'web'>('mobile')
   const [healthNote, setHealthNote] = useState('')
 
-  const normalizedEmployee = employeeId.trim().toUpperCase()
-  const record = employees.find(employee => employee.company === company && employee.id === normalizedEmployee)
+  const normalizedEmployee = session?.employeeId ?? ''
+  const record = employees.find(employee => employee.id === normalizedEmployee)
   const yesConditions = riskFlags.filter(flag => flags[flag] === 'yes')
   /* The safety step is unanswered until the employee answers all three. */
   const answeredAll = riskFlags.every(flag => flags[flag] === 'yes' || flags[flag] === 'no')
@@ -105,8 +111,7 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
   const askMonths = monthsBack(month, 6)
   const asked = askedMonth ? employeeInvoice(orders, company, normalizedEmployee, askedMonth, policy.subsidy) : null
 
-  const initials = name.trim().split(/\s+/).slice(0, 2).map(part => part[0] ?? '').join('').toUpperCase() || 'FS'
-  const demoIds = employees.filter(employee => employee.company === company).slice(0, 2)
+  const initials = (session?.name ?? '').trim().split(/\s+/).slice(0, 2).map(part => part[0] ?? '').join('').toUpperCase() || 'FS'
   const day = plan[dayIndex] ?? plan[plan.length - 1]
 
   function add(meal: Meal) {
@@ -128,7 +133,7 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
       setNotice(t('The cutoff has passed. Check the updated service date and confirm again.', 'انتهى موعد الطلب. راجع تاريخ الخدمة الجديد وأكّد مجددًا.'))
       return
     }
-    const next: Order = { id: crypto.randomUUID().slice(0, 8).toUpperCase(), company, name: name.trim(), employeeId: normalizedEmployee, consentAt, service: cartService, selections: cartItems, gross, deduction }
+    const next: Order = { id: crypto.randomUUID().slice(0, 8).toUpperCase(), company, name: session?.name ?? '', employeeId: normalizedEmployee, consentAt: session?.consentAt ?? '', service: cartService, selections: cartItems, gross, deduction }
     addOrder(next); setFreshOrder(next); setCart({}); setNotice(''); setOpenQr(next.id); setArea('orders')
   }
   function macroSwap() {
@@ -142,13 +147,6 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
     const portion = Math.round(day.lunch.meal.calories * day.lunch.portion / nextMeal.calories * 100) / 100
     setPlan(entries => entries.map((entry, index) => index === dayIndex ? { ...entry, lunch: { meal: nextMeal, portion } } : entry))
   }
-  function reset() {
-    setJoined(false); setName(''); setEmployeeId(''); setConsentAt(''); setAccepted(false); setCart({})
-    setPlan([]); setDayIndex(0); setMode('standard'); setEligibility('unknown'); setFlags({}); setNotice('')
-    setOpenQr(null); setFreshOrder(null); setAskedMonth(''); setArea('menu'); setProfile(false); setHealthNote('')
-    setSubscribedOn(''); setFromMode(false)
-  }
-
   /* One switch, two frames. The screen the employee is on lives in this
      component's state, so flipping between web and mobile keeps the same
      screen, cart and plan instead of starting over at the menu. */
@@ -163,31 +161,14 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
       : <div className="web-window"><div className="web-bar"><i/><i/><i/><span>{t('FitShift · employee app', 'FitShift · تطبيق الموظف')}</span></div><div className="web-inner">{inner}</div></div>}
   </div>
 
-  if (!joined) return framed(<>
-        <div className="phone-brand"><FitShiftMark size={28}/><b>FitShift</b><span>{companyName(t, company)}</span></div>
-        <div className="app-body">
-          <form className="form-stack" onSubmit={event => {
-            event.preventDefault()
-            if (!name.trim() || !employeeId.trim() || !accepted) return
-            setConsentAt(new Date().toISOString()); setJoined(true)
-          }}>
-            <h4>{t('Join your company', 'انضم إلى شركتك')}</h4>
-            <div className="app-notice"><ShieldCheck size={18}/><span>{t('Monthly deduction cap', 'سقف الخصم الشهري')}<b>{money(t, policy.limit)}</b></span></div>
-            <label>{t('Employee name', 'اسم الموظف')}<input required maxLength={60} value={name} onChange={event => setName(event.target.value)} placeholder={t('e.g. Nour Ali', 'مثل نور علي')}/></label>
-            <label>{t('Employee ID', 'رقم الموظف')}<input required maxLength={32} value={employeeId} onChange={event => setEmployeeId(event.target.value)} placeholder="e.g. EMP-014"/></label>
-            <div className="chip-row">{demoIds.map(employee => <button type="button" key={employee.id} className="chip" onClick={() => { setName(employee.name); setEmployeeId(employee.id) }}>{t('Use', 'استخدم')} {employee.id}</button>)}</div>
-            <label className="consent"><input type="checkbox" required checked={accepted} onChange={event => { setAccepted(event.target.checked); setConsentAt('') }}/><span><strong>{t('Digital Payroll Deduction Consent', 'الموافقة الرقمية على خصم الراتب')}</strong>{t('I agree to monthly deductions for confirmed orders up to the stated cap.', 'أوافق على الخصم الشهري للطلبات المؤكدة في حدود السقف المذكور.')}</span></label>
-            <button className="button primary block-button" type="submit">{t('Continue to my menu', 'تابع إلى قائمتي')}</button>
-            <p className="app-fine">{t('Your tier comes from the HR record for this ID. Unknown IDs fall back to the company default.', 'فئتك تأتي من سجل الموارد البشرية لهذا الرقم. الأرقام غير المسجلة تأخذ الفئة الافتراضية.')}</p>
-          </form>
-        </div>
-  </>)
+  if (!session) return framed(<EmployeeAuth t={t} code={joinCode} invitation={invitation} state={invitationState}
+    onRegister={onRegister} onSignIn={onSignIn} onUseCode={onUseCode}/>)
 
   return framed(<div className="app-shell">
         <header className="app-head">
           <button type="button" className="avatar" onClick={() => setProfile(value => !value)} aria-expanded={profile} aria-label={t('Open profile', 'افتح الملف الشخصي')}>{initials}</button>
           <div className="who">
-            <strong>{record ? employeeName(t, record) : name.trim() || t('Employee', 'موظف')}</strong>
+            <strong>{record ? employeeName(t, record) : session.name}</strong>
             <span className="tier-pill">{tierName(t, tier)}</span>
           </div>
           <button type="button" className="spent" onClick={() => { setArea('invoices'); setProfile(false) }}>
@@ -198,12 +179,17 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
           <div className="meal-times" aria-label={t('Meal times', 'مواعيد الوجبات')}>
             {slots.map(slot => <span key={slot}>{slotName(t, slot)}<b dir="ltr">{slotClock[slot]}</b></span>)}
           </div>
+          <div className="app-account">
+            <span dir="ltr" title={session.email}>{session.email}</span>
+            <button type="button" onClick={onSignOut}><LogOut size={11}/>{t('Sign out', 'خروج')}</button>
+          </div>
         </header>
 
         {profile && <div className="profile-sheet">
-          <div className="profile-head"><strong>{record ? employeeName(t, record) : name.trim()}</strong><button type="button" className="icon-button" onClick={() => setProfile(false)} aria-label={t('Close profile', 'إغلاق')}><X size={15}/></button></div>
+          <div className="profile-head"><strong>{record ? employeeName(t, record) : session.name}</strong><button type="button" className="icon-button" onClick={() => setProfile(false)} aria-label={t('Close profile', 'إغلاق')}><X size={15}/></button></div>
           <dl>
             <div><dt>{t('Employee ID', 'رقم الموظف')}</dt><dd dir="ltr">{normalizedEmployee}</dd></div>
+            <div><dt>{t('Signed in as', 'الدخول باسم')}</dt><dd dir="ltr">{session.email}</dd></div>
             <div><dt>{t('Company', 'الشركة')}</dt><dd>{companyName(t, company)}</dd></div>
             <div><dt>{t('Tier', 'الفئة')}</dt><dd>{tierName(t, tier)}</dd></div>
             <div><dt>{t('Max breakfast', 'أقصى إفطار')}</dt><dd>{money(t, ceilings.breakfast)}</dd></div>
@@ -212,10 +198,10 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
             <div><dt>{t('Monthly ceiling', 'السقف الشهري')}</dt><dd>{money(t, policy.limit)}</dd></div>
             <div><dt>{t('Spent this month', 'المصروف هذا الشهر')}</dt><dd>{money(t, toDate.gross)}</dd></div>
             <div><dt>{t('Credit left this month', 'المتبقي من رصيد الشهر')}</dt><dd>{money(t, walletBalance)}</dd></div>
-            <div><dt>{t('Consent signed', 'توقيع الموافقة')}</dt><dd dir="ltr">{consentAt ? consentAt.slice(0, 10) : '—'}</dd></div>
+            <div><dt>{t('Consent signed', 'توقيع الموافقة')}</dt><dd dir="ltr">{session.consentAt ? session.consentAt.slice(0, 10) : '—'}</dd></div>
           </dl>
           <p className="app-fine">{record ? t('Tier set by HR. Ask them to change it.', 'الفئة تحددها الموارد البشرية. اطلب منهم تغييرها.') : t('No HR record for this ID, so the company default applies.', 'لا يوجد سجل لهذا الرقم، لذلك تُطبق الفئة الافتراضية.')}</p>
-          <button type="button" className="button outline block-button" onClick={reset}>{t('Sign out of this demo', 'خروج من هذا العرض')}</button>
+          <button type="button" className="button outline block-button" onClick={onSignOut}><LogOut size={15}/>{t('Sign out', 'تسجيل الخروج')}</button>
         </div>}
 
         <div className="app-body" key={area}>
