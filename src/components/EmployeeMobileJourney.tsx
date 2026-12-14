@@ -58,10 +58,11 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
   const tier: Tier = record?.tier ?? 'Balanced'
   const ceilings = caps[company][tier]
   const allowed = meals.filter(meal => meal.tier === tier && (meal.price ?? 0) <= ceilings[meal.slot])
-  /* The nutrition mode plans only from dishes that can be ordered today: in
-     the tier, under its ceilings, and from a kitchen that is open with stock. */
-  const healthBreakfasts = baseMeals.filter(meal => meal.tier === tier && meal.slot === 'breakfast' && (meal.price ?? 0) <= ceilings.breakfast && mealState(kitchens, meal) === 'open')
-  const healthLunches = baseMeals.filter(meal => meal.tier === tier && meal.slot === 'lunch' && (meal.price ?? 0) <= ceilings.lunch && mealState(kitchens, meal) === 'open')
+  /* The plan rotates through every dish in the tier that fits its ceilings,
+     which is exactly the list the cart accepts. Today's stock is checked when
+     a day goes into the cart, because a 30-day plan covers days ahead. */
+  const planBreakfasts = allowed.filter(meal => meal.slot === 'breakfast')
+  const planLunches = allowed.filter(meal => meal.slot === 'lunch')
   const mine = orders.filter(order => order.company === company && order.employeeId === normalizedEmployee)
   const toDate = walletOf(orders, company, normalizedEmployee, month, policy.subsidy, policy.limit)
   const walletBalance = toDate.balance
@@ -129,7 +130,7 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
   }
   function macroSwap() {
     if (!day) return
-    const choices = healthLunches.filter(meal => meal.id !== day.lunch.meal.id)
+    const choices = planLunches.filter(meal => meal.id !== day.lunch.meal.id && mealState(kitchens, meal) === 'open')
     if (!choices.length) {
       setHealthNote(t('No other lunch in your tier is open right now, so the swap keeps the dish you already have.', 'مفيش غداء تاني في فئتك متاح من مطبخ مفتوح دلوقتي، فالتبديل بيسيب الطبق اللي عندك زي ما هو.'))
       return
@@ -270,7 +271,7 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
                 event.preventDefault()
                 const form = new FormData(event.currentTarget)
                 const level = String(form.get('level'))
-                if (!healthBreakfasts.length || !healthLunches.length) {
+                if (!planBreakfasts.length || !planLunches.length) {
                   setPlan([])
                   setHealthNote(t('No dish in your tier is available from an open kitchen today, so no plan can be built. The tier menu shows what is left.', 'مفيش صنف متاح في فئتك من مطبخ مفتوح النهارده، فمش ممكن نبني خطة. قائمة فئتك بتوضح المتاح.'))
                   return
@@ -278,12 +279,15 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
                 const cadence = level === 'mild' ? 3 : level === 'intensive' ? 1 : 2
                 const start = subscribedOn || delivery.today
                 /* The plan is dated from the subscription day and any day that
-                   has already passed drops out of the count. */
+                   has already passed drops out of the count. Breakfast changes
+                   every `cadence` days and lunch changes daily, so no two
+                   neighbouring days read the same unless the tier only has one
+                   dish for that slot. */
                 const days = Array.from({ length: 30 }, (_, index) => addDays(start, index)).filter(date => date >= delivery.today)
                 setPlan(days.map((date, index) => ({
                   date,
-                  breakfast: { meal: healthBreakfasts[0], portion: 1 },
-                  lunch: { meal: healthLunches[Math.floor(index / cadence) % healthLunches.length], portion: 1 },
+                  breakfast: { meal: planBreakfasts[Math.floor(index / cadence) % planBreakfasts.length], portion: 1 },
+                  lunch: { meal: planLunches[index % planLunches.length], portion: 1 },
                 })))
                 setDayIndex(0); setHealthNote('')
               }}>
@@ -320,9 +324,15 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
                   <button className="button outline" type="button" onClick={macroSwap}><RotateCcw size={15}/>{t('Smart Macro-Swap', 'التبديل الذكي')}</button>
                   <button className="button primary" type="button" onClick={() => {
                     if (!day) return
-                    const shut = [day.breakfast.meal, day.lunch.meal].find(meal => mealState(kitchens, meal) !== 'open')
-                    if (shut) { setHealthNote(t('One of these dishes is not available from its kitchen right now, so the day was not added. Generate the plan again to use what is open.', 'صنف من دول مش متاح من مطبخه دلوقتي، فاليوم ما اتضافش. أنشئ الخطة تاني عشان تستخدم المتاح.')); return }
-                    setCart({ [day.breakfast.meal.id]: 1, [day.lunch.meal.id]: 1 }); setFromMode(true); setMode('standard'); setHealthNote('')
+                    /* A dish the kitchen has sold out today is swapped for the
+                       other dish in the same window rather than blocking the day. */
+                    const openIn = (meal: Meal) => mealState(kitchens, meal) === 'open' ? meal : allowed.find(entry => entry.slot === meal.slot && mealState(kitchens, entry) === 'open')
+                    const breakfast = openIn(day.breakfast.meal)
+                    const lunch = openIn(day.lunch.meal)
+                    if (!breakfast || !lunch) { setHealthNote(t('No dish in this window is available from an open kitchen right now, so the day was not added.', 'مفيش صنف متاح في الميعاد ده من مطبخ مفتوح دلوقتي، فاليوم ما اتضافش.')); return }
+                    const swapped = breakfast.id !== day.breakfast.meal.id || lunch.id !== day.lunch.meal.id
+                    setCart({ [breakfast.id]: 1, [lunch.id]: 1 }); setFromMode(true); setMode('standard'); setHealthNote('')
+                    setNotice(swapped ? t('One dish on that day is sold out today, so it was swapped for another dish in the same window. The plan keeps the dish and the order carries the swap.', 'صنف في اليوم ده نفد النهارده، فاتبدل بصنف تاني في نفس الميعاد. الخطة زي ما هي والطلب فيه البديل.') : '')
                   }}>{t('Add day to my order', 'أضف اليوم لطلبي')}</button>
                 </div>
                 <p className="app-fine">{t('The plan starts on the day the mode was switched on, so nothing is counted before it. The mode fee is added on the meal value when the plan goes into the cart.', 'الخطة بتبدأ من يوم ما فعّلت الوضع، فمفيش أيام بتتحسب قبله. ورسوم الوضع بتتضاف على قيمة الوجبات لما الخطة تدخل السلة.')}</p>
