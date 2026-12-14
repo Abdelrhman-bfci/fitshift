@@ -5,7 +5,7 @@ import EmployeeMobileJourney from './EmployeeMobileJourney'
 import RestaurantPortal from './RestaurantPortal'
 import { baseMeals, companyName, defaultCaps, defaultCommercial, inviteFromPath, policies, schedule, seedEmployees, seedKitchens, seedOrders, useStored } from '../model'
 import type { Commercial, Company, CompanyCaps, Employee, Invite, KitchenState, Lang, Meal, Order, Policies, Policy, Tier, Translate } from '../model'
-import { employeeSignIn, hashPassword, inviteCodeFromPath, invitationState, newInvitation, newSalt, nextEmployeeId, seedAccounts, sessionOf } from '../auth'
+import { employeeSignIn, hashPassword, inviteCodeFromPath, invitationLink, invitationState, newInvitation, newSalt, nextEmployeeId, seedAccounts, sessionOf } from '../auth'
 import type { EmployeeAccount, EmployeeSession, HrSession, Invitation } from '../auth'
 import type { AuthResult } from './EmployeeAuth'
 
@@ -93,6 +93,9 @@ export default function InteractivePortalAndApp({ lang, t, focus }: { lang: Lang
     return created
   }
   function openEmployeeApp(next: Invite, code: string) {
+    /* On the standalone pages the invitation opens as its own link, the way
+       HR would send it. On the landing page the tour stays in place. */
+    if (focus) { location.assign(invitationLink(code)); return }
     setInvite(next)
     setJoinCode(code)
     setJourney(value => value + 1)
