@@ -700,9 +700,10 @@ tr.total-row td { border-top: 2px solid var(--ink); font-weight: 650; }
 .level-pick button[aria-pressed=true] { background: var(--paper); color: var(--saffron-deep); box-shadow: 0 1px 3px #1B11461A; }
 
 /* Unanswered safety answers: one tap each, no preselection */
-.answer-pair { display: inline-flex; gap: 3px; padding: 2px; border: 1px solid var(--line); border-radius: 999px; background: var(--cream-deep); }
-.answer-pair button { min-width: 42px; padding: 3px 9px; border-radius: 999px; color: var(--ink-soft); font-size: 10.5px; font-weight: 650; }
-.answer-pair button[aria-pressed=true] { background: var(--paper); color: var(--saffron-deep); box-shadow: 0 1px 2px #1B11461A; }
-.answer-pair button[aria-pressed=true]:last-child { background: var(--saffron); color: #FFFFFF; }
+.answer-pair { display: inline-flex; gap: 3px; padding: 2px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); }
+.answer-pair button { min-width: 42px; padding: 3px 9px; border: 1px solid transparent; border-radius: 999px; background: var(--paper); color: var(--ink-soft); font-size: 10.5px; font-weight: 650; }
+.answer-pair button:hover { border-color: var(--line); }
+.answer-pair button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #FBFAFF; }
+.answer-pair button[aria-pressed=true]:last-child { background: var(--saffron); border-color: var(--saffron); color: #FFFFFF; }
 .switch-row.unanswered { color: var(--muted); }
 .plan-note { padding: 6px 8px; border-radius: 6px; background: var(--cream-deep); }
