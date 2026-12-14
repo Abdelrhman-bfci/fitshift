@@ -775,3 +775,15 @@ input[aria-invalid=true] { border-color: #D98A8A; background: #FFF8F8; }
   .invite-actions { grid-column: 1 / -1; justify-content: start; }
   .invite-actions small { text-align: start; }
 }
+
+/* ------------------------------------------------- landing demo teaser
+   The interactive build lives on /demo; the landing keeps one block that
+   points at it, so there is one copy of the demo and no drift. */
+.roles.static { margin-bottom: var(--s3); }
+.roles .role-card { display: flex; align-items: center; gap: 11px; min-height: 62px; padding: 9px 12px; border-radius: 10px; background: var(--paper); box-shadow: 0 1px 2px #1B114614; }
+.roles .role-card .role-icon { background: var(--saffron); color: #FFFFFF; }
+.roles .role-card small { margin-top: 1px; color: var(--muted); font-size: 12px; font-weight: 450; line-height: 1.45; }
+.demo-cta { display: grid; justify-items: center; gap: 8px; margin-top: var(--s5); text-align: center; }
+.demo-cta .button { min-height: 46px; padding-inline: 20px; }
+[dir=rtl] .demo-cta .button svg { transform: scaleX(-1); }
+.brand { text-decoration: none; }

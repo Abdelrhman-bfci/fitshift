@@ -9,7 +9,7 @@ import { employeeSignIn, hashPassword, inviteCodeFromPath, invitationLink, invit
 import type { EmployeeAccount, EmployeeSession, HrSession, Invitation } from '../auth'
 import type { AuthResult } from './EmployeeAuth'
 
-export default function InteractivePortalAndApp({ lang, t, focus }: { lang: Lang; t: Translate; focus: 'hr' | 'employee' | null }) {
+export default function InteractivePortalAndApp({ lang, t, focus }: { lang: Lang; t: Translate; focus: 'demo' | 'hr' | 'employee' | null }) {
   const [sharedInvite] = useState(inviteFromPath)
   const [role, setRole] = useState(focus === 'hr' ? 0 : focus === 'employee' || sharedInvite ? 1 : 0)
   const [policy, setPolicy] = useStored('policies', policies)
@@ -117,9 +117,14 @@ export default function InteractivePortalAndApp({ lang, t, focus }: { lang: Lang
     [ChefHat, t('Restaurant Portal', 'بوابة المطعم'), t('Menus & batch orders', 'القوائم والطلبات المجمّعة')],
   ] as const
 
+  const showTabs = focus === 'demo'
   return <section className="section portal-section" id="portal"><div className="shell">
-    {focus
-      ? <div className="section-intro centered">
+    {focus === 'demo'
+      ? <div className="section-intro centered"><span className="eyebrow">{t('INTERACTIVE MVP', 'نموذج أولي تفاعلي')}</span>
+        <h2>{t('One platform. Three perspectives.', 'منصة واحدة. ثلاث وجهات نظر.')}</h2>
+        <p>{t('One working demo, from the HR invite and consent to payroll export and QR pickup, with the policy rules, the nutrition screen and the AI portion maths in the same flow. Set a policy, place an order, then see it reach the kitchen.', 'عرض تجريبي كامل، من دعوة الشركة والموافقة إلى تصدير الرواتب والاستلام بالرمز، مع منطق السياسات وفحص التغذية وحساب الحصص في نفس المسار. اضبط السياسة، وقدّم الطلب، وشاهد وصوله إلى المطبخ.')}</p>
+      </div>
+      : <div className="section-intro centered">
         <span className="eyebrow">{focus === 'hr' ? t('COMPANY PORTAL', 'بوابة الشركة') : t('EMPLOYEE APP', 'تطبيق الموظف')}</span>
         <h2>{focus === 'hr'
           ? hrSession ? t('Company HR portal', 'بوابة الموارد البشرية') : t('Company HR sign-in', 'دخول الموارد البشرية')
@@ -131,16 +136,10 @@ export default function InteractivePortalAndApp({ lang, t, focus }: { lang: Lang
           : empSession
             ? t('Signed in as ' + empSession.name + '. Menu, orders and invoices are this account\'s own.', 'الدخول باسم ' + empSession.name + '. القائمة والطلبات والفواتير بتاعة الحساب ده.')
             : t('Employees register with the invitation HR sent them, then sign in with their own password.', 'الموظف بيسجل بالدعوة اللي بعتها الموارد البشرية، وبعدها بيدخل بكلمة المرور بتاعته.')}</p>
-      </div>
-      : <>
-        <div className="section-intro centered"><span className="eyebrow">{t('INTERACTIVE MVP', 'نموذج أولي تفاعلي')}</span>
-          <h2>{t('One platform. Three perspectives.', 'منصة واحدة. ثلاث وجهات نظر.')}</h2>
-          <p>{t('One working demo, from the HR invite and consent to payroll export and QR pickup, with the policy rules, the nutrition screen and the AI portion maths in the same flow. Set a policy, place an order, then see it reach the kitchen.', 'عرض تجريبي كامل، من دعوة الشركة والموافقة إلى تصدير الرواتب والاستلام بالرمز، مع منطق السياسات وفحص التغذية وحساب الحصص في نفس المسار. اضبط السياسة، وقدّم الطلب، وشاهد وصوله إلى المطبخ.')}</p>
-        </div>
-        <div className="roles" role="group" aria-label={t('Choose a role', 'اختر دورًا')}>
-          {tabs.map(([Icon, title, desc], i) => <button type="button" key={i} aria-pressed={role === i} onClick={() => setRole(i)}><span className="role-icon"><Icon size={22}/></span><span><strong>{title}</strong><small>{desc}</small></span></button>)}
-        </div>
-      </>}
+      </div>}
+    {showTabs && <div className="roles" role="group" aria-label={t('Choose a role', 'اختر دورًا')}>
+      {tabs.map(([Icon, title, desc], i) => <button type="button" key={i} aria-pressed={role === i} onClick={() => setRole(i)}><span className="role-icon"><Icon size={22}/></span><span><strong>{title}</strong><small>{desc}</small></span></button>)}
+    </div>}
     <div hidden={role !== 0}><CompanyLoginPortal t={t} lang={lang} policy={policy} setPolicy={setPolicy} caps={caps} setCaps={setCaps} employees={employees} setEmployees={setEmployees} orders={orders} month={delivery.month} commercial={commercial} setCommercial={setCommercial}
       session={hrSession} onSignedIn={signInHr} onSignOut={signOutHr}
       invitations={invitations} issueInvite={issueInvite}
