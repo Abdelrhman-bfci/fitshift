@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { CalendarDays, CircleAlert, Clock3, Lock, MapPin, Minus, Monitor, Plus, QrCode, Receipt, RotateCcw, ShieldCheck, Smartphone, Sparkles, UserRound, Utensils, X } from 'lucide-react'
 import QRCode from 'qrcode'
 import { FitShiftMark } from './FitShiftLogo'
-import { addDays, baseMeals, companies, companyName, employeeInvoice, employeeName, formatDate, grossPrice, kitchenFor, kitchenService, lateBatch, mealKitchen, mealName, mealState, modeFee, money, monthLabel, monthsBack, net, riskFlags, riskName, roundMoney, schedule, slotName, slots, slotTime, tierName, walletOf } from '../model'
+import { addDays, baseMeals, companies, companyName, employeeInvoice, employeeName, formatDate, grossPrice, kitchenFor, kitchenService, lateBatch, mealKitchen, mealName, mealState, modeFee, money, monthLabel, monthsBack, net, riskFlags, riskName, roundMoney, schedule, slotClock, slotName, slots, slotTime, tierName, walletOf } from '../model'
 import type { CompanyCaps, Employee, Invite, KitchenState, Lang, Meal, Order, Risk, Selection, Tier, Translate } from '../model'
 
 type Props = {
@@ -38,7 +38,8 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
   /* The nutrition mode asks the three safety questions before it opens, once
      per session. clear means it opened, blocked means it never will. */
   const [eligibility, setEligibility] = useState<'unknown' | 'clear' | 'blocked'>('unknown')
-  const [flags, setFlags] = useState<Partial<Record<Risk, string>>>({})
+  const [flags, setFlags] = useState<Partial<Record<Risk, string>>>({ diabetes: 'no', pressure: 'no', allergy: 'no' })
+  const [level, setLevel] = useState('moderate')
   const [plan, setPlan] = useState<{ date: string; breakfast: Selection; lunch: Selection }[]>([])
   /* Day 1 of the plan is the day the mode was switched on, and a plan-based
      order carries the mode fee on top of the meals. */
@@ -192,6 +193,9 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
             <b dir="ltr">{money(t, walletBalance)}</b>
           </button>
           <button type="button" className="profile-link" onClick={() => setProfile(value => !value)} aria-label={t('Profile', 'الملف الشخصي')}><UserRound size={17}/></button>
+          <div className="meal-times" aria-label={t('Meal times', 'مواعيد الوجبات')}>
+            {slots.map(slot => <span key={slot}>{slotName(t, slot)}<b dir="ltr">{slotClock[slot]}</b></span>)}
+          </div>
         </header>
 
         {profile && <div className="profile-sheet">
@@ -215,7 +219,6 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
         <div className="app-body" key={area}>
           {benefitEnded && <div className="warning" role="status"><CircleAlert size={18}/><span>{t('This benefit ended on', 'انتهت هذه الميزة في')} <b>{formatDate(leftOn, lang)}</b>. {t('No new orders can be placed. Your final invoice covers the meals up to that date and goes out once, in the final payroll run.', 'لا يمكن تقديم طلبات جديدة. فاتورتك النهائية تغطي الوجبات حتى ذلك التاريخ وتُخصم مرة واحدة في مسير الراتب الأخير.')}</span></div>}
           {area === 'menu' && <div className="form-stack">
-            <div className="cutoff"><Clock3 size={17}/><span>{t('Each kitchen sets its own cut-off', 'كل مطبخ يحدد موعد إغلاقه')}<small>{t('Your order lands on the latest delivery in the cart', 'طلبك يصل مع آخر موعد تسليم في السلة')} · {formatDate(cartService, lang)}</small></span><b dir="ltr">{digitalTime(delivery.remaining)}</b></div>
             <div className="cutoff-strip">{kitchens.map(kitchen => <span className={kitchen.open ? 'cutoff-chip' : 'cutoff-chip shut'} key={kitchen.name}>
               <b>{kitchen.name}</b>
               <small><span dir="ltr">{kitchen.cutoff}</span> · {formatDate(kitchenService(kitchen, now), lang)}</small>
@@ -253,7 +256,13 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
                 <h5><ShieldCheck size={15}/>{t('Before the nutrition mode opens', 'قبل ما يفتح وضع التغذية الذكية')}</h5>
                 <p className="app-fine">{t('The mode builds an automatic meal plan, so it checks three conditions first. Answer all three: it opens only if none of them applies to you.', 'الوضع بيبني خطة وجبات آلية، فبيتأكد من تلات حالات الأول. جاوب على التلاتة: بيفتح بس لو مفيش ولا واحدة فيهم.')}</p>
                 <fieldset><legend>{t('Medical safety checks', 'فحوص السلامة الطبية')}</legend>
-                  {riskFlags.map(flag => <label className="flag" key={flag}>{riskName(t, flag)}<select required value={flags[flag] ?? ''} onChange={event => setFlags({ ...flags, [flag]: event.target.value })}><option value="">{t('Select', 'اختر')}</option><option value="no">{t('No', 'لا')}</option><option value="yes">{t('Yes', 'نعم')}</option></select></label>)}
+                  {riskFlags.map(flag => {
+                    const yes = flags[flag] === 'yes'
+                    return <div className={'switch-row' + (yes ? ' on' : '')} key={flag}>
+                      <span>{riskName(t, flag)}</span>
+                      <button type="button" role="switch" aria-checked={yes} className="switch" onClick={() => setFlags({ ...flags, [flag]: yes ? 'no' : 'yes' })}><i/>{yes ? t('Yes', 'نعم') : t('No', 'لا')}</button>
+                    </div>
+                  })}
                 </fieldset>
                 <button type="submit" className="button primary block-button"><ShieldCheck size={16}/>{t('Check and open the mode', 'اتحقق وافتح الوضع')}</button>
                 <button type="button" className="button outline block-button" onClick={() => setMode('standard')}>{t('Not now', 'مش دلوقتي')}</button>
@@ -269,8 +278,6 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
             </div> : <div className="form-stack">
               <form className="health-form form-stack" onInput={() => { setPlan([]); setHealthNote('') }} onSubmit={event => {
                 event.preventDefault()
-                const form = new FormData(event.currentTarget)
-                const level = String(form.get('level'))
                 if (!planBreakfasts.length || !planLunches.length) {
                   setPlan([])
                   setHealthNote(t('No dish in your tier is available from an open kitchen today, so no plan can be built. The tier menu shows what is left.', 'مفيش صنف متاح في فئتك من مطبخ مفتوح النهارده، فمش ممكن نبني خطة. قائمة فئتك بتوضح المتاح.'))
@@ -294,7 +301,10 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
                 <h5><Sparkles size={15}/>{t('AI Health & Weight-Loss Mode', 'وضع التغذية الذكية وإدارة الوزن')}</h5>
                 <p className="app-fine">{t('Simulated work-meal plan. Use sample measurements. Clinical review is required before real-world use.', 'خطة وجبات عمل تجريبية. استخدم قياسات وهمية. الاستخدام الفعلي يتطلب مراجعة مختص.')}</p>
                 <div className="field-grid"><label>{t('Weight (kg)', 'الوزن (كجم)')}<input name="weight" type="number" min="20" max="400" required/></label><label>{t('Height (cm)', 'الطول (سم)')}<input name="height" type="number" min="80" max="250" required/></label></div>
-                <label>{t('Plan level', 'مستوى الخطة')}<select name="level" defaultValue="moderate"><option value="mild">{t('Mild', 'خفيف')}</option><option value="moderate">{t('Moderate', 'متوسط')}</option><option value="intensive">{t('Aggressive Safe (demo)', 'مكثف آمن (تجريبي)')}</option></select></label>
+                <div className="field-label">{t('Plan level', 'مستوى الخطة')}</div>
+                <div className="level-pick" role="group" aria-label={t('Plan level', 'مستوى الخطة')}>
+                  {([['mild', t('Mild', 'خفيف')], ['moderate', t('Moderate', 'متوسط')], ['intensive', t('Aggressive Safe (demo)', 'مكثف آمن (تجريبي)')]] as const).map(([value, label]) => <button type="button" key={value} aria-pressed={level === value} onClick={() => { setLevel(value); setPlan([]); setHealthNote('') }}>{label}</button>)}
+                </div>
                 <button type="submit" className="button outline block-button"><Sparkles size={16}/>{t('Generate 30-day sample plan', 'أنشئ خطة تجريبية لـ٣٠ يومًا')}</button>
               </form>
               {healthNote && <p className="warning" role="status">{healthNote}</p>}

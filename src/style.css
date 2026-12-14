@@ -676,3 +676,25 @@ tr.total-row td { border-top: 2px solid var(--ink); font-weight: 650; }
 .fee-break { display: grid; gap: 3px; margin-top: 6px; padding: 8px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--cream-deep); font-size: 11px; }
 .fee-break span { display: flex; justify-content: space-between; gap: 6px; }
 .fee-break .fee-total { padding-top: 4px; border-top: 1px dashed var(--line); font-weight: 650; }
+
+/* Meal times in the employee app header */
+.app-head { flex-wrap: wrap; }
+.meal-times { display: flex; flex-wrap: wrap; gap: 5px; width: 100%; margin-top: 2px; }
+.meal-times span { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--cream-deep); color: var(--ink-soft); font-size: 10.5px; }
+.meal-times b { color: var(--saffron-deep); font-weight: 700; }
+/* One-tap condition switches in the eligibility step */
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line-soft); font-size: 11.5px; }
+.switch-row:last-child { border-bottom: 0; }
+.switch-row.on { color: var(--saffron-deep); font-weight: 650; }
+.switch { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--muted); font-size: 10.5px; font-weight: 650; }
+.switch i { position: relative; width: 26px; height: 15px; border-radius: 999px; background: var(--line); transition: background .15s; }
+.switch i::after { content: ''; position: absolute; top: 2px; inset-inline-start: 2px; width: 11px; height: 11px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.switch[aria-checked=true] { border-color: var(--saffron); background: var(--cream-deep); color: var(--saffron-deep); }
+.switch[aria-checked=true] i { background: var(--saffron); }
+.switch[aria-checked=true] i::after { transform: translateX(11px); }
+[dir=rtl] .switch[aria-checked=true] i::after { transform: translateX(-11px); }
+/* Plan level as buttons */
+.field-label { font-size: 11.5px; font-weight: 650; }
+.level-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 3px; border-radius: 8px; background: var(--cream-deep); }
+.level-pick button { min-height: 32px; padding: 4px 6px; border-radius: 6px; color: var(--ink-soft); font-size: 11px; font-weight: 650; }
+.level-pick button[aria-pressed=true] { background: var(--paper); color: var(--saffron-deep); box-shadow: 0 1px 3px #1B11461A; }

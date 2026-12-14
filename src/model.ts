@@ -79,6 +79,8 @@ export const mealKitchen = (meal: Meal) => meal.kitchen ?? 'Partner kitchen'
 export const tierName = (t: Translate, tier: Tier) => t(tier === 'Essential' ? 'Economy' : tier, { Essential: 'اقتصادي', Balanced: 'متوازن', Gourmet: 'مميز' }[tier])
 export const slotName = (t: Translate, slot: Slot) => slot === 'breakfast' ? t('Breakfast', 'الإفطار') : t('Lunch', 'الغداء')
 export const slotTime = { breakfast: '9:30 AM', lunch: '1:30 PM' }
+/* 24-hour clock shown in the employee app header. */
+export const slotClock = { breakfast: '9:30', lunch: '13:30' }
 export const roundMoney = (amount: number) => Math.round((amount + Number.EPSILON) * 100) / 100
 export const net = (amount: number, subsidy: number) => roundMoney(amount * (100 - subsidy) / 100)
 export const money = (t: Translate, amount: number) => t('EGP', 'ج.م.') + ' ' + amount.toLocaleString('en-EG', { maximumFractionDigits: 2 })
