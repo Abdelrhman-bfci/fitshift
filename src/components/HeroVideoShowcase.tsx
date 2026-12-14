@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Activity, ArrowDown, ArrowRight, Building2, Check, ChevronRight, Clock3, Film, Link2, Play, Pause, QrCode, Receipt, RotateCcw, Sparkles, Truck, Utensils, Volume2, VolumeX } from 'lucide-react'
-import narration from '../narration.json'
-import cueEnds from '../egyptian-cue-ends.json'
+import narrationEn from '../narration.json'
+import narrationAr from '../narration-ar.json'
 import type { Translate } from '../model'
 
 const CHAPTERS = [
@@ -44,7 +44,10 @@ function Scene({ index, t }: { index: number; t: Translate }) {
   </div>
 }
 
-export default function HeroVideoShowcase({ t }: { t: Translate }) {
+export default function HeroVideoShowcase({ t, lang }: { t: Translate; lang: 'en' | 'ar' }) {
+  // one timing table per language: the Arabic read does not land on the English cue boundaries
+  const narration = lang === 'ar' ? narrationAr : narrationEn
+  const cueEnds = narration.cues.map(cue => cue.end)
   const audio = useRef<HTMLAudioElement>(null)
   const [time, setTime] = useState(0)
   const [playing, setPlaying] = useState(false)
@@ -52,6 +55,7 @@ export default function HeroVideoShowcase({ t }: { t: Translate }) {
   const [mute, setMute] = useState(false)
   const [rate, setRate] = useState(1)
   const [error, setError] = useState(false)
+  const [duration, setDuration] = useState(240)
   const active = Math.max(0, narration.starts.findLastIndex(start => start <= time))
   const cueIndex = narration.cues.findIndex((cue, index) => cue.start <= time && cueEnds[index] > time)
   const cue = narration.cues[cueIndex]
@@ -66,7 +70,7 @@ export default function HeroVideoShowcase({ t }: { t: Translate }) {
     if (!playing) return
     let frame: number
     function sync() {
-      if (audio.current) setTime(Math.min(240, audio.current.currentTime))
+      if (audio.current) setTime(audio.current.currentTime)
       frame = requestAnimationFrame(sync)
     }
     frame = requestAnimationFrame(sync)
@@ -85,7 +89,7 @@ export default function HeroVideoShowcase({ t }: { t: Translate }) {
     if (!player) return
     setStarted(true)
     if (!player.paused) { player.pause(); return }
-    if (time >= 240 || player.ended) seek(0)
+    if (time >= duration - 0.05 || player.ended) seek(0)
     try { await player.play(); setError(false) } catch { setError(true) }
   }
 
@@ -102,7 +106,7 @@ export default function HeroVideoShowcase({ t }: { t: Translate }) {
           </div>
         </div>
         <div className="movie">
-          <div className="movie-header"><span><Film size={16}/>{t('FitShift product walkthrough · Egyptian Arabic audio', 'جولة في FitShift · تعليق بالمصري')}</span><b dir="ltr">04:00</b></div>
+          <div className="movie-header"><span><Film size={16}/>{t('FitShift product walkthrough · Egyptian Arabic audio', 'جولة في FitShift · تعليق بالمصري')}</span><b dir="ltr">{timeLabel(duration)}</b></div>
           <div className={'movie-stage' + (playing ? ' playing' : '')}>
             <div className="radar" aria-hidden="true"><i/><i/><i/></div>
             <div className="movie-kicker"><i/><bdi dir="ltr">{String(active + 1).padStart(2, '0')} / 05</bdi> <span>·</span> {t(CHAPTERS[active][0], CHAPTERS[active][1])}</div>
@@ -110,10 +114,10 @@ export default function HeroVideoShowcase({ t }: { t: Translate }) {
             <div className="subtitle-box">{error ? t('Narration could not play. Try Play again.', 'تعذر تشغيل التعليق. حاول مجددًا.') : started && subtitle ? <span>{subtitle}</span> : <small>{t('FITSHIFT / PRODUCT DEMO', 'FITSHIFT / عرض المنتج')}</small>}</div>
           </div>
           <div className="movie-controls">
-            <input className="seek" type="range" min="0" max="240" step="0.01" value={time} dir="ltr" aria-label={t('Seek demo', 'التقدّم في العرض')} onChange={event => seek(Number(event.target.value))} style={{ '--progress': time / 2.4 + '%' } as React.CSSProperties}/>
+            <input className="seek" type="range" min="0" max={duration} step="0.01" value={time} dir="ltr" aria-label={t('Seek demo', 'التقدّم في العرض')} onChange={event => seek(Number(event.target.value))} style={{ '--progress': (time / duration) * 100 + '%' } as React.CSSProperties}/>
             <div className="control-row" dir="ltr">
               <div><button type="button" className="movie-play" onClick={toggle} aria-label={playing ? t('Pause', 'إيقاف مؤقت') : t('Play', 'تشغيل')}>{playing ? <Pause size={15} fill="currentColor"/> : <Play size={14} fill="currentColor"/>}</button>
-              <button type="button" aria-label={t('Restart demo', 'إعادة العرض')} onClick={() => seek(0)}><RotateCcw size={16}/></button><span className="movie-time">{timeLabel(time)} <i>/</i> 04:00</span></div>
+              <button type="button" aria-label={t('Restart demo', 'إعادة العرض')} onClick={() => seek(0)}><RotateCcw size={16}/></button><span className="movie-time">{timeLabel(time)} <i>/</i> {timeLabel(duration)}</span></div>
               <div><button type="button" aria-label={mute ? t('Unmute', 'تشغيل الصوت') : t('Mute', 'كتم الصوت')} aria-pressed={mute} onClick={() => setMute(!mute)}>{mute ? <VolumeX size={17}/> : <Volume2 size={17}/>}</button>
               <button type="button" className="speed" aria-label={t('Playback speed', 'سرعة التشغيل')} onClick={() => { const next = rate === 1 ? 1.25 : 1; if (audio.current) audio.current.playbackRate = next; setRate(next) }}>{rate}x</button></div>
             </div>
@@ -121,7 +125,7 @@ export default function HeroVideoShowcase({ t }: { t: Translate }) {
           <div className="chapters" aria-label={t('Chapters', 'الفصول')}>
             {CHAPTERS.map(([en, ar], i) => <button type="button" key={en} aria-pressed={active === i} onClick={() => seek(narration.starts[i])}>{t(en, ar)}{active === i && <ChevronRight size={13}/>}</button>)}
           </div>
-          <audio ref={audio} src="/demo-voiceover-eg.mp3" muted={mute} preload="metadata" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => { setPlaying(false); setTime(240) }} onSeeked={() => { if (audio.current) setTime(Math.min(240, audio.current.currentTime)) }}/>
+          <audio ref={audio} src={lang === 'ar' ? '/demo-voiceover-eg.mp3' : '/demo-voiceover.mp3'} muted={mute} preload="metadata" onLoadedMetadata={() => { if (audio.current && Number.isFinite(audio.current.duration)) setDuration(audio.current.duration) }} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => { setPlaying(false); setTime(duration) }} onSeeked={() => { if (audio.current) setTime(audio.current.currentTime) }}/>
         </div>
       </div>
       <div className="hero-stats">
