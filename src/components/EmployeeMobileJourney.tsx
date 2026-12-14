@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
-import { CalendarDays, CircleAlert, Clock3, MapPin, Minus, Plus, QrCode, Receipt, RotateCcw, ShieldCheck, Sparkles, UserRound, Utensils, X } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { CalendarDays, CircleAlert, Clock3, Lock, MapPin, Minus, Monitor, Plus, QrCode, Receipt, RotateCcw, ShieldCheck, Smartphone, Sparkles, UserRound, Utensils, X } from 'lucide-react'
 import QRCode from 'qrcode'
 import { FitShiftMark } from './FitShiftLogo'
-import { baseMeals, companies, companyName, employeeInvoice, employeeName, formatDate, grossPrice, kitchenFor, kitchenService, lateBatch, mealKitchen, mealName, mealState, money, monthLabel, monthsBack, net, roundMoney, schedule, slotName, slots, slotTime, tierName, walletOf } from '../model'
-import type { CompanyCaps, Employee, Invite, KitchenState, Lang, Meal, Order, Selection, Tier, Translate } from '../model'
+import { baseMeals, companies, companyName, employeeInvoice, employeeName, formatDate, grossPrice, kitchenFor, kitchenService, lateBatch, mealKitchen, mealName, mealState, money, monthLabel, monthsBack, net, riskFlags, riskName, roundMoney, schedule, slotName, slots, slotTime, tierName, walletOf } from '../model'
+import type { CompanyCaps, Employee, Invite, KitchenState, Lang, Meal, Order, Risk, Selection, Tier, Translate } from '../model'
 
 type Props = {
   t: Translate; lang: Lang; invite: Invite; meals: Meal[]; orders: Order[]; month: string
@@ -11,8 +12,6 @@ type Props = {
   delivery: ReturnType<typeof schedule>; addOrder: (order: Order) => void
 }
 type Area = 'menu' | 'orders' | 'invoices'
-type Risk = 'diabetes' | 'pressure' | 'allergy'
-const riskFlags: Risk[] = ['diabetes', 'pressure', 'allergy']
 const digitalTime = (seconds: number) => [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map(n => String(n).padStart(2, '0')).join(':')
 
 function QRLabel({ order, selection, t }: { order: Order; selection: Selection; t: Translate }) {
@@ -35,21 +34,30 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
   const [accepted, setAccepted] = useState(false)
   const [profile, setProfile] = useState(false)
   const [cart, setCart] = useState<Record<string, number>>({})
-  const [mode, setMode] = useState<'standard' | 'health'>('standard')
+  const [mode, setMode] = useState<'standard' | 'check' | 'blocked' | 'health'>('standard')
+  /* The nutrition mode asks the three safety questions before it opens, once
+     per session. clear means it opened, blocked means it never will. */
+  const [eligibility, setEligibility] = useState<'unknown' | 'clear' | 'blocked'>('unknown')
   const [flags, setFlags] = useState<Partial<Record<Risk, string>>>({})
   const [plan, setPlan] = useState<{ breakfast: Selection; lunch: Selection }[]>([])
   const [dayIndex, setDayIndex] = useState(0)
-  const [blocked, setBlocked] = useState(false)
   const [notice, setNotice] = useState('')
   const [openQr, setOpenQr] = useState<string | null>(null)
   const [askedMonth, setAskedMonth] = useState('')
   const [freshOrder, setFreshOrder] = useState<Order | null>(null)
+  const [frame, setFrame] = useState<'mobile' | 'web'>('mobile')
+  const [healthNote, setHealthNote] = useState('')
 
   const normalizedEmployee = employeeId.trim().toUpperCase()
   const record = employees.find(employee => employee.company === company && employee.id === normalizedEmployee)
+  const yesConditions = riskFlags.filter(flag => flags[flag] === 'yes')
   const tier: Tier = record?.tier ?? 'Balanced'
   const ceilings = caps[company][tier]
   const allowed = meals.filter(meal => meal.tier === tier && (meal.price ?? 0) <= ceilings[meal.slot])
+  /* The nutrition mode plans only from dishes that can be ordered today: in
+     the tier, under its ceilings, and from a kitchen that is open with stock. */
+  const healthBreakfasts = baseMeals.filter(meal => meal.tier === tier && meal.slot === 'breakfast' && (meal.price ?? 0) <= ceilings.breakfast && mealState(kitchens, meal) === 'open')
+  const healthLunches = baseMeals.filter(meal => meal.tier === tier && meal.slot === 'lunch' && (meal.price ?? 0) <= ceilings.lunch && mealState(kitchens, meal) === 'open')
   const mine = orders.filter(order => order.company === company && order.employeeId === normalizedEmployee)
   const toDate = walletOf(orders, company, normalizedEmployee, month, policy.subsidy, policy.limit)
   const walletBalance = toDate.balance
@@ -111,7 +119,7 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
     addOrder(next); setFreshOrder(next); setCart({}); setNotice(''); setOpenQr(next.id); setArea('orders')
   }
   function macroSwap() {
-    const choices = baseMeals.filter(meal => meal.tier === tier && meal.slot === 'lunch')
+    const choices = healthLunches.length > 1 ? healthLunches : baseMeals.filter(meal => meal.tier === tier && meal.slot === 'lunch')
     if (!day || choices.length < 2) return
     const nextMeal = choices[(choices.findIndex(meal => meal.id === day.lunch.meal.id) + 1) % choices.length]
     const portion = Math.round(day.lunch.meal.calories * day.lunch.portion / nextMeal.calories * 100) / 100
@@ -119,14 +127,25 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
   }
   function reset() {
     setJoined(false); setName(''); setEmployeeId(''); setConsentAt(''); setAccepted(false); setCart({})
-    setPlan([]); setDayIndex(0); setMode('standard'); setFlags({}); setBlocked(false); setNotice('')
-    setOpenQr(null); setFreshOrder(null); setAskedMonth(''); setArea('menu'); setProfile(false)
+    setPlan([]); setDayIndex(0); setMode('standard'); setEligibility('unknown'); setFlags({}); setNotice('')
+    setOpenQr(null); setFreshOrder(null); setAskedMonth(''); setArea('menu'); setProfile(false); setHealthNote('')
   }
 
-  if (!joined) return <div className="employee-background">
-    <div className="phone">
-      <div className="phone-top"><span/><i/><span/></div>
-      <div className="phone-inner">
+  /* One switch, two frames. The screen the employee is on lives in this
+     component's state, so flipping between web and mobile keeps the same
+     screen, cart and plan instead of starting over at the menu. */
+  const frameSwitch = <div className="frame-switch" role="group" aria-label={t('App view', 'عرض التطبيق')}>
+    <button type="button" aria-pressed={frame === 'mobile'} onClick={() => setFrame('mobile')}><Smartphone size={13}/>{t('Mobile', 'موبايل')}</button>
+    <button type="button" aria-pressed={frame === 'web'} onClick={() => setFrame('web')}><Monitor size={13}/>{t('Web', 'ويب')}</button>
+  </div>
+  const framed = (inner: ReactNode) => <div className={'employee-background' + (frame === 'web' ? ' web' : '')}>
+    {frameSwitch}
+    {frame === 'mobile'
+      ? <div className="phone"><div className="phone-top"><span/><i/><span/></div><div className="phone-inner">{inner}</div></div>
+      : <div className="web-window"><div className="web-bar"><i/><i/><i/><span>{t('FitShift · employee app', 'FitShift · تطبيق الموظف')}</span></div><div className="web-inner">{inner}</div></div>}
+  </div>
+
+  if (!joined) return framed(<>
         <div className="phone-brand"><FitShiftMark size={28}/><b>FitShift</b><span>{companyName(t, company)}</span></div>
         <div className="app-body">
           <form className="form-stack" onSubmit={event => {
@@ -144,14 +163,9 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
             <p className="app-fine">{t('Your tier comes from the HR record for this ID. Unknown IDs fall back to the company default.', 'فئتك تأتي من سجل الموارد البشرية لهذا الرقم. الأرقام غير المسجلة تأخذ الفئة الافتراضية.')}</p>
           </form>
         </div>
-      </div>
-    </div>
-  </div>
+  </>)
 
-  return <div className="employee-background">
-    <div className="phone">
-      <div className="phone-top"><span/><i/><span/></div>
-      <div className="phone-inner app-shell">
+  return framed(<div className="app-shell">
         <header className="app-head">
           <button type="button" className="avatar" onClick={() => setProfile(value => !value)} aria-expanded={profile} aria-label={t('Open profile', 'افتح الملف الشخصي')}>{initials}</button>
           <div className="who">
@@ -194,7 +208,7 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
             {capReached && !benefitEnded && <div className="warning" role="status"><CircleAlert size={18}/><span>{t('Credit used up:', 'انتهى الرصيد:')} <b dir="ltr">{money(t, used)}</b> {t('of', 'من')} <b dir="ltr">{money(t, policy.limit)}</b> {t('used of your monthly credit. It resets next month, and nothing is charged beyond the ceiling.', 'مستخدمة من رصيد الشهر. يتجدد الشهر القادم، ولا يُخصم شيء فوق السقف.')}</span></div>}
             <div className="mode-toggle" role="group" aria-label={t('Menu mode', 'وضع القائمة')}>
               <button type="button" aria-pressed={mode === 'standard'} onClick={() => setMode('standard')}><Utensils size={14}/>{t('My tier menu', 'قائمة فئتي')}</button>
-              <button type="button" aria-pressed={mode === 'health'} onClick={() => setMode('health')}><Sparkles size={14}/>{t('AI Health Mode', 'التغذية الذكية')}</button>
+              <button type="button" aria-pressed={mode !== 'standard'} onClick={() => setMode(eligibility === 'clear' ? 'health' : eligibility === 'blocked' ? 'blocked' : 'check')}>{eligibility === 'blocked' ? <Lock size={14}/> : <Sparkles size={14}/>}{t('AI Health Mode', 'التغذية الذكية')}</button>
             </div>
             {mode === 'standard' ? <>
               {slots.map(slot => <div className="menu-group" key={slot}>
@@ -215,32 +229,52 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
                 {!allowed.some(meal => meal.slot === slot) && <p className="app-fine">{t('Nothing in your tier fits this window today.', 'لا يوجد صنف في فئتك لهذا الموعد اليوم.')}</p>}
               </div>)}
               <p className="app-fine">{t('Only items inside your tier and under its ceilings appear here.', 'تظهر هنا فقط أصناف فئتك وداخل سقوفها.')}</p>
-            </> : <div className="form-stack">
-              <form className="health-form form-stack" onInput={() => { setPlan([]); setBlocked(false) }} onSubmit={event => {
+            </> : mode === 'check' ? <div className="form-stack">
+              <form className="eligibility-form form-stack" onSubmit={event => {
                 event.preventDefault()
-                if (riskFlags.some(flag => flags[flag] === 'yes')) { setBlocked(true); setPlan([]); return }
+                if (riskFlags.some(flag => flags[flag] === 'yes')) { setEligibility('blocked'); setMode('blocked'); setPlan([]); setHealthNote(''); return }
+                setEligibility('clear'); setMode('health'); setHealthNote('')
+              }}>
+                <h5><ShieldCheck size={15}/>{t('Before the nutrition mode opens', 'قبل ما يفتح وضع التغذية الذكية')}</h5>
+                <p className="app-fine">{t('The mode builds an automatic meal plan, so it checks three conditions first. Answer all three: it opens only if none of them applies to you.', 'الوضع بيبني خطة وجبات آلية، فبيتأكد من تلات حالات الأول. جاوب على التلاتة: بيفتح بس لو مفيش ولا واحدة فيهم.')}</p>
+                <fieldset><legend>{t('Medical safety checks', 'فحوص السلامة الطبية')}</legend>
+                  {riskFlags.map(flag => <label className="flag" key={flag}>{riskName(t, flag)}<select required value={flags[flag] ?? ''} onChange={event => setFlags({ ...flags, [flag]: event.target.value })}><option value="">{t('Select', 'اختر')}</option><option value="no">{t('No', 'لا')}</option><option value="yes">{t('Yes', 'نعم')}</option></select></label>)}
+                </fieldset>
+                <button type="submit" className="button primary block-button"><ShieldCheck size={16}/>{t('Check and open the mode', 'اتحقق وافتح الوضع')}</button>
+                <button type="button" className="button outline block-button" onClick={() => setMode('standard')}>{t('Not now', 'مش دلوقتي')}</button>
+              </form>
+            </div> : mode === 'blocked' ? <div className="health-block" role="status">
+              <span className="lock-badge"><Lock size={17}/></span>
+              <div>
+                <strong>{t('The nutrition mode stays closed', 'وضع التغذية الذكية مقفول لحسابك')}</strong>
+                <p>{t('You answered yes to', 'جاوبت بـ«نعم» على')} <b>{yesConditions.map(condition => riskName(t, condition)).join(' · ')}</b>. {t('An automatic meal plan is not offered with a condition like this, because a qualified dietitian has to review it first, and this demo cannot replace that review.', 'الخطة الآلية مش بتفتح مع حالة زي دي، لأن اختصاصي تغذية لازم يراجعها الأول، والعرض التجريبي مش بديل عن المراجعة دي.')}</p>
+                <p>{t('Nothing else changes. Your tier menu, orders, pickup codes and invoices all work as usual.', 'مفيش حاجة تانية اتغيرت. قائمة فئتك والطلبات ورموز الاستلام والفواتير كلها شغالة عادي.')}</p>
+                <button type="button" className="button outline block-button" onClick={() => setMode('standard')}><Utensils size={15}/>{t('Back to my tier menu', 'رجوع لقائمة فئتي')}</button>
+              </div>
+            </div> : <div className="form-stack">
+              <form className="health-form form-stack" onInput={() => { setPlan([]); setHealthNote('') }} onSubmit={event => {
+                event.preventDefault()
                 const form = new FormData(event.currentTarget)
                 const level = String(form.get('level'))
-                const breakfast = baseMeals.find(meal => meal.tier === tier && meal.slot === 'breakfast')
-                const lunch = baseMeals.filter(meal => meal.tier === tier && meal.slot === 'lunch').sort((a, b) => a.calories - b.calories)
-                if (!breakfast || !lunch.length) return
+                if (!healthBreakfasts.length || !healthLunches.length) {
+                  setPlan([])
+                  setHealthNote(t('No dish in your tier is available from an open kitchen today, so no plan can be built. The tier menu shows what is left.', 'مفيش صنف متاح في فئتك من مطبخ مفتوح النهارده، فمش ممكن نبني خطة. قائمة فئتك بتوضح المتاح.'))
+                  return
+                }
                 const cadence = level === 'mild' ? 3 : level === 'intensive' ? 1 : 2
                 setPlan(Array.from({ length: 30 }, (_, index) => ({
-                  breakfast: { meal: breakfast, portion: 1 },
-                  lunch: { meal: lunch[(level === 'mild' ? Number(index % cadence !== 0) : level === 'intensive' ? Number(index % 5 === 4) : index % cadence) % lunch.length], portion: 1 },
+                  breakfast: { meal: healthBreakfasts[0], portion: 1 },
+                  lunch: { meal: healthLunches[Math.floor(index / cadence) % healthLunches.length], portion: 1 },
                 })))
-                setDayIndex(0); setBlocked(false)
+                setDayIndex(0); setHealthNote('')
               }}>
                 <h5><Sparkles size={15}/>{t('AI Health & Weight-Loss Mode', 'وضع التغذية الذكية وإدارة الوزن')}</h5>
                 <p className="app-fine">{t('Simulated work-meal plan. Use sample measurements. Clinical review is required before real-world use.', 'خطة وجبات عمل تجريبية. استخدم قياسات وهمية. الاستخدام الفعلي يتطلب مراجعة مختص.')}</p>
                 <div className="field-grid"><label>{t('Weight (kg)', 'الوزن (كجم)')}<input name="weight" type="number" min="20" max="400" required/></label><label>{t('Height (cm)', 'الطول (سم)')}<input name="height" type="number" min="80" max="250" required/></label></div>
                 <label>{t('Plan level', 'مستوى الخطة')}<select name="level" defaultValue="moderate"><option value="mild">{t('Mild', 'خفيف')}</option><option value="moderate">{t('Moderate', 'متوسط')}</option><option value="intensive">{t('Aggressive Safe (demo)', 'مكثف آمن (تجريبي)')}</option></select></label>
-                <fieldset><legend>{t('Medical safety checks', 'فحوص السلامة الطبية')}</legend>
-                  {riskFlags.map((flag, i) => <label className="flag" key={flag}>{[t('Diabetes', 'السكري'), t('Blood pressure concern', 'مشكلات ضغط الدم'), t('Food allergies', 'حساسية الطعام')][i]}<select required value={flags[flag] ?? ''} onChange={event => setFlags({ ...flags, [flag]: event.target.value })}><option value="">{t('Select', 'اختر')}</option><option value="no">{t('No', 'لا')}</option><option value="yes">{t('Yes', 'نعم')}</option></select></label>)}
-                </fieldset>
                 <button type="submit" className="button outline block-button"><Sparkles size={16}/>{t('Generate 30-day sample plan', 'أنشئ خطة تجريبية لـ٣٠ يومًا')}</button>
               </form>
-              {blocked && <div className="warning" role="status"><CircleAlert size={18}/>{t('Safety review required. Ask a qualified clinician or dietitian to review suitability before using an automated plan.', 'تلزم مراجعة السلامة. استشر مختصًا صحيًا أو اختصاصي تغذية قبل استخدام خطة آلية.')}</div>}
+              {healthNote && <p className="warning" role="status">{healthNote}</p>}
               {day && <div className="health-summary form-stack">
                 <label>{t('Work-meal plan preview', 'معاينة خطة وجبات العمل')}<select value={dayIndex} onChange={event => setDayIndex(Number(event.target.value))}>{plan.map((_, index) => <option value={index} key={index}>{t('Day', 'اليوم')} {index + 1}</option>)}</select></label>
                 <div><small>{slotName(t, 'breakfast')}</small><strong>{mealName(t, day.breakfast.meal)}</strong></div>
@@ -248,7 +282,11 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
                 <div className="macro-grid" aria-live="polite">{['calories', 'protein', 'carbs', 'fat'].map((key, i) => <span key={key}><b>{Math.round([day.breakfast, day.lunch].reduce((sum, entry) => sum + (entry.meal as unknown as Record<string, number>)[key] * entry.portion, 0))}</b>{[t('kcal', 'ك.س'), t('Protein g', 'بروتين جم'), t('Carbs g', 'كربوهيدرات جم'), t('Fat g', 'دهون جم')][i]}</span>)}</div>
                 <div className="button-row">
                   <button className="button outline" type="button" onClick={macroSwap}><RotateCcw size={15}/>{t('Smart Macro-Swap', 'التبديل الذكي')}</button>
-                  <button className="button primary" type="button" onClick={() => { setCart({ [day.breakfast.meal.id]: 1, [day.lunch.meal.id]: 1 }); setMode('standard') }}>{t('Add day to my order', 'أضف اليوم لطلبي')}</button>
+                  <button className="button primary" type="button" onClick={() => {
+                    const shut = [day.breakfast.meal, day.lunch.meal].find(meal => mealState(kitchens, meal) !== 'open')
+                    if (shut) { setHealthNote(t('One of these dishes is not available from its kitchen right now, so the day was not added. Generate the plan again to use what is open.', 'صنف من دول مش متاح من مطبخه دلوقتي، فاليوم ما اتضافش. أنشئ الخطة تاني عشان تستخدم المتاح.')); return }
+                    setCart({ [day.breakfast.meal.id]: 1, [day.lunch.meal.id]: 1 }); setMode('standard'); setHealthNote('')
+                  }}>{t('Add day to my order', 'أضف اليوم لطلبي')}</button>
                 </div>
                 <p className="app-fine">{t('Lunch portion adjusts to preserve approximate meal calories. Macros update with the new dish.', 'تتغير حصة الغداء للحفاظ على السعرات تقريبًا وتتحدث المغذيات حسب الطبق الجديد.')}</p>
               </div>}
@@ -332,7 +370,5 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
           <button type="button" aria-selected={area === 'orders'} className={area === 'orders' ? 'active' : ''} onClick={() => { setArea('orders'); setProfile(false) }}><QrCode size={17}/>{t('Orders', 'الطلبات')}</button>
           <button type="button" aria-selected={area === 'invoices'} className={area === 'invoices' ? 'active' : ''} onClick={() => { setArea('invoices'); setProfile(false) }}><Receipt size={17}/>{t('Invoices', 'الفواتير')}</button>
         </nav>
-      </div>
-    </div>
-  </div>
+  </div>)
 }

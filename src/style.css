@@ -623,3 +623,31 @@ tr.total-row td { border-top: 2px solid var(--ink); font-weight: 650; }
 .brand { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
 .brand-tag { display: none; padding-inline-start: 11px; border-inline-start: 1px solid var(--line); color: var(--muted); font-size: 12.5px; line-height: 1.35; letter-spacing: 0; max-width: 240px; }
 @media (min-width: 1180px) { .brand-tag { display: block; } }
+
+/* ---------------------------------------------------------- employee frames
+   The employee demo renders in a phone frame or in a desktop web frame. The
+   switch sits above the frame and keeps the same screen in both. */
+.employee-background { position: relative; }
+.frame-switch { display: inline-flex; gap: 3px; margin-bottom: var(--s3); padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: var(--cream-deep); }
+.frame-switch button { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 4px 14px; border-radius: 999px; color: var(--ink-soft); font-size: 12px; font-weight: 650; }
+.frame-switch button:hover { color: var(--ink); }
+.frame-switch button[aria-pressed=true] { background: var(--paper); color: var(--saffron-deep); box-shadow: 0 1px 3px #1B11461A; }
+.web-window { width: 100%; max-width: 1040px; padding: 8px; border-radius: 16px; background: var(--ink); box-shadow: 0 24px 48px -32px #1B114666; }
+.web-bar { display: flex; align-items: center; gap: 5px; padding: 3px 6px 9px; }
+.web-bar i { width: 8px; height: 8px; border-radius: 50%; background: #4A3F7A; }
+.web-bar span { flex: 1; color: #C9BAFF; font-size: 11px; text-align: center; }
+.web-inner { overflow: hidden; min-height: 520px; border-radius: 10px; background: var(--paper); }
+.web-inner .app-body { padding: var(--s5); }
+.web-inner .phone-brand, .web-inner .app-head { padding: 14px 18px; }
+.web-inner .app-head .who strong { font-size: 14px; }
+.web-inner .app-head .spent b { font-size: 14px; }
+.web-inner .app-nav button { padding: 11px 6px; font-size: 11.5px; }
+.web-inner .menu-group { display: grid; gap: 4px; }
+.web-inner .meal-row { padding-block: 8px; }
+/* Health mode: the eligibility step and the blocked state */
+.eligibility-form h5 { justify-content: start; }
+.health-block { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--cream-deep); }
+.health-block .lock-badge { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--paper); color: var(--saffron-deep); }
+.health-block strong { display: block; margin-bottom: 5px; font-size: 13px; }
+.health-block p { margin: 0 0 6px; }
+.health-block .button { margin-top: 4px; }

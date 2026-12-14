@@ -181,6 +181,12 @@ export const defaultCaps: CompanyCaps = { nile: freshCaps(), tech: freshCaps() }
 
 /* ---------------------------------------------------------------- employees
    Fictional demo staff. No real payroll, health answers or QR transactions. */
+/* The three conditions the AI nutrition mode screens for before it opens. */
+export type Risk = 'diabetes' | 'pressure' | 'allergy'
+export const riskFlags: Risk[] = ['diabetes', 'pressure', 'allergy']
+export const riskName = (t: Translate, risk: Risk) => t(
+  { diabetes: 'Diabetes', pressure: 'Blood pressure concern', allergy: 'Food allergies' }[risk],
+  { diabetes: 'السكري', pressure: 'مشكلات ضغط الدم', allergy: 'حساسية الطعام' }[risk])
 export type Employee = { id: string; name: string; ar: string; company: Company; tier: Tier; joined: string; left?: string }
 export const seedEmployees: Employee[] = [
   { id: 'EMP-014', name: 'Nour Ali', ar: 'نور علي', company: 'nile', tier: 'Balanced', joined: '2026-09-14' },
