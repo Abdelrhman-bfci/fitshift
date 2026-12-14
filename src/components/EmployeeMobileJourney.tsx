@@ -38,7 +38,7 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
   /* The nutrition mode asks the three safety questions before it opens, once
      per session. clear means it opened, blocked means it never will. */
   const [eligibility, setEligibility] = useState<'unknown' | 'clear' | 'blocked'>('unknown')
-  const [flags, setFlags] = useState<Partial<Record<Risk, string>>>({ diabetes: 'no', pressure: 'no', allergy: 'no' })
+  const [flags, setFlags] = useState<Partial<Record<Risk, string>>>({})
   const [level, setLevel] = useState('moderate')
   const [plan, setPlan] = useState<{ date: string; breakfast: Selection; lunch: Selection }[]>([])
   /* Day 1 of the plan is the day the mode was switched on, and a plan-based
@@ -56,6 +56,8 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
   const normalizedEmployee = employeeId.trim().toUpperCase()
   const record = employees.find(employee => employee.company === company && employee.id === normalizedEmployee)
   const yesConditions = riskFlags.filter(flag => flags[flag] === 'yes')
+  /* The safety step is unanswered until the employee answers all three. */
+  const answeredAll = riskFlags.every(flag => flags[flag] === 'yes' || flags[flag] === 'no')
   const tier: Tier = record?.tier ?? 'Balanced'
   const ceilings = caps[company][tier]
   const allowed = meals.filter(meal => meal.tier === tier && (meal.price ?? 0) <= ceilings[meal.slot])
@@ -250,6 +252,7 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
             </> : mode === 'check' ? <div className="form-stack">
               <form className="eligibility-form form-stack" onSubmit={event => {
                 event.preventDefault()
+                if (!answeredAll) return
                 if (riskFlags.some(flag => flags[flag] === 'yes')) { setEligibility('blocked'); setMode('blocked'); setPlan([]); setHealthNote(''); return }
                 setEligibility('clear'); setSubscribedOn(delivery.today); setMode('health'); setHealthNote('')
               }}>
@@ -257,14 +260,18 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
                 <p className="app-fine">{t('The mode builds an automatic meal plan, so it checks three conditions first. Answer all three: it opens only if none of them applies to you.', 'الوضع بيبني خطة وجبات آلية، فبيتأكد من تلات حالات الأول. جاوب على التلاتة: بيفتح بس لو مفيش ولا واحدة فيهم.')}</p>
                 <fieldset><legend>{t('Medical safety checks', 'فحوص السلامة الطبية')}</legend>
                   {riskFlags.map(flag => {
-                    const yes = flags[flag] === 'yes'
-                    return <div className={'switch-row' + (yes ? ' on' : '')} key={flag}>
+                    const value = flags[flag]
+                    return <div className={'switch-row' + (value === 'yes' ? ' on' : '')} key={flag}>
                       <span>{riskName(t, flag)}</span>
-                      <button type="button" role="switch" aria-checked={yes} className="switch" onClick={() => setFlags({ ...flags, [flag]: yes ? 'no' : 'yes' })}><i/>{yes ? t('Yes', 'نعم') : t('No', 'لا')}</button>
+                      <span className="answer-pair" role="group" aria-label={riskName(t, flag)}>
+                        <button type="button" aria-pressed={value === 'no'} onClick={() => setFlags({ ...flags, [flag]: 'no' })}>{t('No', 'لا')}</button>
+                        <button type="button" aria-pressed={value === 'yes'} onClick={() => setFlags({ ...flags, [flag]: 'yes' })}>{t('Yes', 'نعم')}</button>
+                      </span>
                     </div>
                   })}
                 </fieldset>
-                <button type="submit" className="button primary block-button"><ShieldCheck size={16}/>{t('Check and open the mode', 'اتحقق وافتح الوضع')}</button>
+                {!answeredAll && <p className="app-fine" role="status">{t('Answer all three above to check.', 'جاوب على التلاتة فوق عشان نتحقق.')}</p>}
+                <button type="submit" className="button primary block-button" disabled={!answeredAll}><ShieldCheck size={16}/>{t('Check and open the mode', 'اتحقق وافتح الوضع')}</button>
                 <button type="button" className="button outline block-button" onClick={() => setMode('standard')}>{t('Not now', 'مش دلوقتي')}</button>
               </form>
             </div> : mode === 'blocked' ? <div className="health-block" role="status">
@@ -303,7 +310,7 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
                 <div className="field-grid"><label>{t('Weight (kg)', 'الوزن (كجم)')}<input name="weight" type="number" min="20" max="400" required/></label><label>{t('Height (cm)', 'الطول (سم)')}<input name="height" type="number" min="80" max="250" required/></label></div>
                 <div className="field-label">{t('Plan level', 'مستوى الخطة')}</div>
                 <div className="level-pick" role="group" aria-label={t('Plan level', 'مستوى الخطة')}>
-                  {([['mild', t('Mild', 'خفيف')], ['moderate', t('Moderate', 'متوسط')], ['intensive', t('Aggressive Safe (demo)', 'مكثف آمن (تجريبي)')]] as const).map(([value, label]) => <button type="button" key={value} aria-pressed={level === value} onClick={() => { setLevel(value); setPlan([]); setHealthNote('') }}>{label}</button>)}
+                  {([['mild', t('Mild', 'خفيف')], ['moderate', t('Moderate', 'متوسط')], ['intensive', t('Faster pace', 'أسرع وتيرة')]] as const).map(([value, label]) => <button type="button" key={value} aria-pressed={level === value} onClick={() => { setLevel(value); setPlan([]); setHealthNote('') }}>{label}</button>)}
                 </div>
                 <button type="submit" className="button outline block-button"><Sparkles size={16}/>{t('Generate 30-day sample plan', 'أنشئ خطة تجريبية لـ٣٠ يومًا')}</button>
               </form>
@@ -314,6 +321,7 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
                   <small>{t('Starts', 'تبدأ')} <b>{formatDate(plan[0].date, lang)}</b> · {plan.length} {t('days', 'يوم')}</small>
                   <small className="plan-fee">{t('AI nutrition mode fee', 'رسوم وضع التغذية الذكية')} +{modeFee}% · {t('adds', 'بتضيف')} <b dir="ltr">{money(t, planFee)}</b> {t('over the whole plan', 'على الخطة كلها')}</small>
                 </div>
+                <p className="app-fine plan-note">{t('Demo example only: not medical advice, not a health clearance, and not a dietitian review. A real plan is reviewed by a qualified dietitian.', 'دي خطة تجريبية للعرض فقط: مش نصيحة طبية، ولا موافقة صحية، ولا مراجعة من اختصاصي تغذية. أي خطة حقيقية بيراجعها اختصاصي تغذية مؤهل.')}</p>
                 <div className="plan-list" role="table" aria-label={t('Full meal plan', 'الخطة الكاملة')}>
                   {plan.map((entry, index) => {
                     const kcal = Math.round([entry.breakfast, entry.lunch].reduce((sum, item) => sum + item.meal.calories * item.portion, 0))
