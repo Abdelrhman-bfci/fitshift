@@ -61,17 +61,15 @@ function App() {
 
   return <>
     <a className="skip-link" href="#main">{t('Skip to content', 'انتقل إلى المحتوى')}</a>
-    <div className={product ? 'product-shell' : undefined}>
-      {product ? <ProductHeader lang={lang} setLang={setLang}/> : <Navbar lang={lang} setLang={setLang} t={t}/>}
-      <main id="main">
-        {!focus && <HeroVideoShowcase t={t} lang={lang}/>}
-        {!focus && <ProcessStrip t={t}/>}
-        {(focus || !product) && <InteractivePortalAndApp lang={lang} t={t} focus={focus} product={product}/>}
-        {!focus && <BusinessModelDiagram t={t}/>}
-        {!focus && <PitchDeckViewer t={t}/>}
-      </main>
-      {product ? <ProductFooter lang={lang} t={t}/> : <Footer t={t}/>}
-    </div>
+    <Navbar lang={lang} setLang={setLang} t={t}/>
+    <main id="main">
+      <HeroVideoShowcase t={t}/>
+      <InteractivePortalAndApp lang={lang} t={t}/>
+      <BusinessModelDiagram t={t}/>
+      <PitchDeckViewer t={t}/>
+      <TiecReadinessSection t={t}/>
+    </main>
+    <Footer t={t}/>
   </>
 }
 
