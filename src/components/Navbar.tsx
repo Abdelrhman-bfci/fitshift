@@ -17,7 +17,7 @@ export default function Navbar({ lang, setLang, t }: { lang: Lang; setLang: (lan
   ]
   return <header className="topbar"><div className="shell header-inner">
     <div className="brand" onClick={() => setActive('demo')}><FitShiftLogo lang={lang}/>
-      <span className="brand-tag">{t('Corporate meals, deducted from payroll.', 'وجبات الشركات، بخصم من الراتب')}</span>
+      <span className="brand-tag">{t('Smart corporate batch delivery.', 'توصيل ذكي لوجبات الشركات')}</span>
     </div>
     <nav className={open ? 'navlinks open' : 'navlinks'} aria-label={t('Main navigation', 'التنقل الرئيسي')}>
       {links.map(([id, label]) => <a key={id} href={'#' + id} aria-current={active === id ? 'location' : undefined} className={active === id ? 'current' : ''} onClick={() => { setActive(id); setOpen(false) }}>{label}</a>)}

@@ -98,8 +98,8 @@ export default function HeroVideoShowcase({ t, lang }: { t: Translate; lang: 'en
       <div className="hero-grid">
         <div className="hero-copy">
           <div className="hero-tag"><span/>{t('TIEC START IT · EGYPT', 'TIEC START IT · مصر')}</div>
-          <h1>{t('Corporate meals,', 'وجبات الشركات،')} <em>{t('deducted from payroll.', 'بخصم من الراتب')}</em></h1>
-          <p>{t('The company funds the month, the employee picks his meal each day, and the difference is deducted from his salary at month end.', 'الشركة تموّل الشهر، الموظف يختار وجبته كل يوم، والفرق بيتخصم من راتبه آخر الشهر.')}</p>
+          <h1>{t('Smart delivery for', 'توصيل ذكي')} <em>{t('corporate meals.', 'لوجبات الشركات')}</em></h1>
+          <p>{t('All the team orders arrive in one daily batch, the company funds the month, and the difference is deducted from the employee salary.', 'طلبات الفريق كلها بتوصل في دفعة واحدة كل يوم، الشركة تموّل الشهر، والفرق بيتخصم من راتب الموظف.')}</p>
           <div className="hero-actions">
             <button className="button primary" type="button" onClick={toggle}>{playing ? <Pause size={17}/> : <Play fill="currentColor" size={16}/>} {playing ? t('Pause the demo', 'أوقف العرض مؤقتًا') : t('Watch the 4-min demo', 'شاهد عرض ٤ دقائق')}</button>
             <a href="#portal" className="button hero-secondary">{t('Try the portal', 'جرّب البوابة')} <ArrowDown size={17}/></a>
