@@ -98,8 +98,8 @@ export default function HeroVideoShowcase({ t, lang }: { t: Translate; lang: 'en
       <div className="hero-grid">
         <div className="hero-copy">
           <div className="hero-tag"><span/>{t('TIEC START IT · EGYPT', 'TIEC START IT · مصر')}</div>
-          <h1>{t('Smart Corporate Meals & AI Nutrition,', 'وجبات ذكية للشركات وتغذية بالذكاء الاصطناعي،')} <em>{t('Deducted Monthly from Payroll.', 'بخصم شهري من الراتب.')}</em></h1>
-          <p>{t('A workplace meal platform connecting Egyptian employers, employees, and kitchens. One order flow, from HR invite to batch drop-off.', 'منصة وجبات تربط الشركات والموظفين والمطاعم في مصر. رحلة واحدة من دعوة الموارد البشرية إلى التسليم المجمّع.')}</p>
+          <h1>{t('Healthy meals for your team,', 'وجبات صحية لفريقك،')} <em>{t('deducted from payroll.', 'والخصم من الراتب')}</em></h1>
+          <p>{t('The company funds the month, the employee picks his meal each day, and the difference is deducted from his salary at month end.', 'الشركة تموّل الشهر، الموظف يختار وجبته كل يوم، والفرق بيتخصم من راتبه آخر الشهر.')}</p>
           <div className="hero-actions">
             <button className="button primary" type="button" onClick={toggle}>{playing ? <Pause size={17}/> : <Play fill="currentColor" size={16}/>} {playing ? t('Pause the demo', 'أوقف العرض مؤقتًا') : t('Watch the 4-min demo', 'شاهد عرض ٤ دقائق')}</button>
             <a href="#portal" className="button hero-secondary">{t('Try the portal', 'جرّب البوابة')} <ArrowDown size={17}/></a>
