@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { CalendarDays, CircleAlert, Clock3, Lock, MapPin, Minus, Monitor, Plus, QrCode, Receipt, RotateCcw, ShieldCheck, Smartphone, Sparkles, UserRound, Utensils, X } from 'lucide-react'
 import QRCode from 'qrcode'
 import { FitShiftMark } from './FitShiftLogo'
-import { baseMeals, companies, companyName, employeeInvoice, employeeName, formatDate, grossPrice, kitchenFor, kitchenService, lateBatch, mealKitchen, mealName, mealState, money, monthLabel, monthsBack, net, riskFlags, riskName, roundMoney, schedule, slotName, slots, slotTime, tierName, walletOf } from '../model'
+import { addDays, baseMeals, companies, companyName, employeeInvoice, employeeName, formatDate, grossPrice, kitchenFor, kitchenService, lateBatch, mealKitchen, mealName, mealState, modeFee, money, monthLabel, monthsBack, net, riskFlags, riskName, roundMoney, schedule, slotName, slots, slotTime, tierName, walletOf } from '../model'
 import type { CompanyCaps, Employee, Invite, KitchenState, Lang, Meal, Order, Risk, Selection, Tier, Translate } from '../model'
 
 type Props = {
@@ -39,7 +39,11 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
      per session. clear means it opened, blocked means it never will. */
   const [eligibility, setEligibility] = useState<'unknown' | 'clear' | 'blocked'>('unknown')
   const [flags, setFlags] = useState<Partial<Record<Risk, string>>>({})
-  const [plan, setPlan] = useState<{ breakfast: Selection; lunch: Selection }[]>([])
+  const [plan, setPlan] = useState<{ date: string; breakfast: Selection; lunch: Selection }[]>([])
+  /* Day 1 of the plan is the day the mode was switched on, and a plan-based
+     order carries the mode fee on top of the meals. */
+  const [subscribedOn, setSubscribedOn] = useState('')
+  const [fromMode, setFromMode] = useState(false)
   const [dayIndex, setDayIndex] = useState(0)
   const [notice, setNotice] = useState('')
   const [openQr, setOpenQr] = useState<string | null>(null)
@@ -74,7 +78,11 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
   const cartItems: Selection[] = Object.entries(cart)
     .map(([id, portion]) => ({ meal: allowed.find(meal => meal.id === id)!, portion }))
     .filter(entry => entry.meal && entry.portion > 0)
-  const gross = grossPrice(cartItems)
+  const mealValue = grossPrice(cartItems)
+  const modeFeeAmount = fromMode ? roundMoney(mealValue * modeFee / 100) : 0
+  const gross = roundMoney(mealValue + modeFeeAmount)
+  const planMealValue = roundMoney(plan.reduce((sum, entry) => sum + (entry.breakfast.meal.price ?? 0) * entry.breakfast.portion + (entry.lunch.meal.price ?? 0) * entry.lunch.portion, 0))
+  const planFee = roundMoney(planMealValue * modeFee / 100)
   const deduction = net(gross, policy.subsidy)
   const cartCount = cartItems.reduce((sum, entry) => sum + entry.portion, 0)
   const now = new Date()
@@ -95,9 +103,10 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
 
   const initials = name.trim().split(/\s+/).slice(0, 2).map(part => part[0] ?? '').join('').toUpperCase() || 'FS'
   const demoIds = employees.filter(employee => employee.company === company).slice(0, 2)
-  const day = plan[dayIndex]
+  const day = plan[dayIndex] ?? plan[plan.length - 1]
 
   function add(meal: Meal) {
+    setFromMode(false)
     setCart(current => ({ ...current, [meal.id]: (current[meal.id] ?? 0) + 1 }))
   }
   function remove(meal: Meal) {
@@ -133,6 +142,7 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
     setJoined(false); setName(''); setEmployeeId(''); setConsentAt(''); setAccepted(false); setCart({})
     setPlan([]); setDayIndex(0); setMode('standard'); setEligibility('unknown'); setFlags({}); setNotice('')
     setOpenQr(null); setFreshOrder(null); setAskedMonth(''); setArea('menu'); setProfile(false); setHealthNote('')
+    setSubscribedOn(''); setFromMode(false)
   }
 
   /* One switch, two frames. The screen the employee is on lives in this
@@ -237,7 +247,7 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
               <form className="eligibility-form form-stack" onSubmit={event => {
                 event.preventDefault()
                 if (riskFlags.some(flag => flags[flag] === 'yes')) { setEligibility('blocked'); setMode('blocked'); setPlan([]); setHealthNote(''); return }
-                setEligibility('clear'); setMode('health'); setHealthNote('')
+                setEligibility('clear'); setSubscribedOn(delivery.today); setMode('health'); setHealthNote('')
               }}>
                 <h5><ShieldCheck size={15}/>{t('Before the nutrition mode opens', 'قبل ما يفتح وضع التغذية الذكية')}</h5>
                 <p className="app-fine">{t('The mode builds an automatic meal plan, so it checks three conditions first. Answer all three: it opens only if none of them applies to you.', 'الوضع بيبني خطة وجبات آلية، فبيتأكد من تلات حالات الأول. جاوب على التلاتة: بيفتح بس لو مفيش ولا واحدة فيهم.')}</p>
@@ -266,7 +276,12 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
                   return
                 }
                 const cadence = level === 'mild' ? 3 : level === 'intensive' ? 1 : 2
-                setPlan(Array.from({ length: 30 }, (_, index) => ({
+                const start = subscribedOn || delivery.today
+                /* The plan is dated from the subscription day and any day that
+                   has already passed drops out of the count. */
+                const days = Array.from({ length: 30 }, (_, index) => addDays(start, index)).filter(date => date >= delivery.today)
+                setPlan(days.map((date, index) => ({
+                  date,
                   breakfast: { meal: healthBreakfasts[0], portion: 1 },
                   lunch: { meal: healthLunches[Math.floor(index / cadence) % healthLunches.length], portion: 1 },
                 })))
@@ -279,26 +294,49 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
                 <button type="submit" className="button outline block-button"><Sparkles size={16}/>{t('Generate 30-day sample plan', 'أنشئ خطة تجريبية لـ٣٠ يومًا')}</button>
               </form>
               {healthNote && <p className="warning" role="status">{healthNote}</p>}
-              {day && <div className="health-summary form-stack">
-                <label>{t('Work-meal plan preview', 'معاينة خطة وجبات العمل')}<select value={dayIndex} onChange={event => setDayIndex(Number(event.target.value))}>{plan.map((_, index) => <option value={index} key={index}>{t('Day', 'اليوم')} {index + 1}</option>)}</select></label>
-                <div><small>{slotName(t, 'breakfast')}</small><strong>{mealName(t, day.breakfast.meal)}</strong></div>
-                <div><small>{slotName(t, 'lunch')}</small><strong>{mealName(t, day.lunch.meal)} · {Math.round(day.lunch.meal.weight * day.lunch.portion)} g</strong></div>
-                <div className="macro-grid" aria-live="polite">{['calories', 'protein', 'carbs', 'fat'].map((key, i) => <span key={key}><b>{Math.round([day.breakfast, day.lunch].reduce((sum, entry) => sum + (entry.meal as unknown as Record<string, number>)[key] * entry.portion, 0))}</b>{[t('kcal', 'ك.س'), t('Protein g', 'بروتين جم'), t('Carbs g', 'كربوهيدرات جم'), t('Fat g', 'دهون جم')][i]}</span>)}</div>
+              {plan.length > 0 && <div className="health-summary form-stack">
+                <div className="plan-head">
+                  <strong>{t('Your full plan', 'خطتك كاملة')}</strong>
+                  <small>{t('Starts', 'تبدأ')} <b>{formatDate(plan[0].date, lang)}</b> · {plan.length} {t('days', 'يوم')}</small>
+                  <small className="plan-fee">{t('AI nutrition mode fee', 'رسوم وضع التغذية الذكية')} +{modeFee}% · {t('adds', 'بتضيف')} <b dir="ltr">{money(t, planFee)}</b> {t('over the whole plan', 'على الخطة كلها')}</small>
+                </div>
+                <div className="plan-list" role="table" aria-label={t('Full meal plan', 'الخطة الكاملة')}>
+                  {plan.map((entry, index) => {
+                    const kcal = Math.round([entry.breakfast, entry.lunch].reduce((sum, item) => sum + item.meal.calories * item.portion, 0))
+                    const protein = Math.round([entry.breakfast, entry.lunch].reduce((sum, item) => sum + item.meal.protein * item.portion, 0))
+                    return <div className={'plan-row' + (index === dayIndex ? ' current' : '')} role="row" key={entry.date}>
+                      <span className="plan-date"><b>{formatDate(entry.date, lang)}</b><small>{t('Day', 'يوم')} {index + 1}</small></span>
+                      <span className="plan-meals">
+                        <span><small>{slotName(t, 'breakfast')}</small>{mealName(t, entry.breakfast.meal)} <b dir="ltr">{money(t, (entry.breakfast.meal.price ?? 0) * entry.breakfast.portion)}</b></span>
+                        <span><small>{slotName(t, 'lunch')}</small>{mealName(t, entry.lunch.meal)} <b dir="ltr">{money(t, (entry.lunch.meal.price ?? 0) * entry.lunch.portion)}</b></span>
+                      </span>
+                      <span className="plan-macros"><b dir="ltr">{kcal}</b>{t('kcal', 'ك.س')}<small dir="ltr">{protein} g</small></span>
+                    </div>
+                  })}
+                </div>
+                <label>{t('Jump to a day', 'روح ليوم')}<select value={dayIndex} onChange={event => setDayIndex(Number(event.target.value))}>{plan.map((entry, index) => <option value={index} key={entry.date}>{t('Day', 'يوم')} {index + 1} · {formatDate(entry.date, lang)}</option>)}</select></label>
+                {day && <div className="macro-grid" aria-live="polite">{['calories', 'protein', 'carbs', 'fat'].map((key, i) => <span key={key}><b>{Math.round([day.breakfast, day.lunch].reduce((sum, entry) => sum + (entry.meal as unknown as Record<string, number>)[key] * entry.portion, 0))}</b>{[t('kcal', 'ك.س'), t('Protein g', 'بروتين جم'), t('Carbs g', 'كربوهيدرات جم'), t('Fat g', 'دهون جم')][i]}</span>)}</div>}
                 <div className="button-row">
                   <button className="button outline" type="button" onClick={macroSwap}><RotateCcw size={15}/>{t('Smart Macro-Swap', 'التبديل الذكي')}</button>
                   <button className="button primary" type="button" onClick={() => {
+                    if (!day) return
                     const shut = [day.breakfast.meal, day.lunch.meal].find(meal => mealState(kitchens, meal) !== 'open')
                     if (shut) { setHealthNote(t('One of these dishes is not available from its kitchen right now, so the day was not added. Generate the plan again to use what is open.', 'صنف من دول مش متاح من مطبخه دلوقتي، فاليوم ما اتضافش. أنشئ الخطة تاني عشان تستخدم المتاح.')); return }
-                    setCart({ [day.breakfast.meal.id]: 1, [day.lunch.meal.id]: 1 }); setMode('standard'); setHealthNote('')
+                    setCart({ [day.breakfast.meal.id]: 1, [day.lunch.meal.id]: 1 }); setFromMode(true); setMode('standard'); setHealthNote('')
                   }}>{t('Add day to my order', 'أضف اليوم لطلبي')}</button>
                 </div>
-                <p className="app-fine">{t('Lunch portion adjusts to preserve approximate meal calories. Macros update with the new dish.', 'تتغير حصة الغداء للحفاظ على السعرات تقريبًا وتتحدث المغذيات حسب الطبق الجديد.')}</p>
+                <p className="app-fine">{t('The plan starts on the day the mode was switched on, so nothing is counted before it. The mode fee is added on the meal value when the plan goes into the cart.', 'الخطة بتبدأ من يوم ما فعّلت الوضع، فمفيش أيام بتتحسب قبله. ورسوم الوضع بتتضاف على قيمة الوجبات لما الخطة تدخل السلة.')}</p>
               </div>}
             </div>}
             {notice && <p className="warning" role="status">{notice}</p>}
             {ordered && <p className="warning">{t('You already have an order for this service date.', 'لديك طلب لهذا التاريخ بالفعل.')}</p>}
             {gross > available && <p className="warning">{t('This order is larger than the wallet balance left.', 'هذا الطلب أكبر من رصيد المحفظة المتبقي.')}</p>}
             {cartBlocked && <p className="warning">{t('A kitchen on this order is closed or sold out. Remove that item to confirm.', 'مطبخ في هذا الطلب مغلق أو صنفه نفد. احذف الصنف للتأكيد.')}</p>}
+            {fromMode && <div className="fee-break">
+              <span>{t('Meal value', 'قيمة الوجبات')}<b dir="ltr">{money(t, mealValue)}</b></span>
+              <span>{t('AI nutrition mode fee', 'رسوم وضع التغذية الذكية')} +{modeFee}%<b dir="ltr">{money(t, modeFeeAmount)}</b></span>
+              <span className="fee-total">{t('Total before confirm', 'الإجمالي قبل التأكيد')}<b dir="ltr">{money(t, gross)}</b></span>
+            </div>}
             <div className="cart-bar">
               <span><strong>{cartCount} {cartCount === 1 ? t('item', 'صنف') : t('items', 'أصناف')}</strong><small>{t('Deducted from salary at month end', 'يُخصم من الراتب نهاية الشهر')}</small></span>
               <b dir="ltr">{money(t, gross)}</b>

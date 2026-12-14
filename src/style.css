@@ -653,3 +653,26 @@ tr.total-row td { border-top: 2px solid var(--ink); font-weight: 650; }
 .health-block strong { display: block; margin-bottom: 5px; font-size: 13px; }
 .health-block p { margin: 0 0 6px; }
 .health-block .button { margin-top: 4px; }
+
+/* Full plan view in the nutrition mode */
+.plan-head { display: grid; gap: 2px; padding-bottom: 7px; border-bottom: 1px solid var(--line); }
+.plan-head strong { font-size: 12.5px; }
+.plan-head small { color: var(--muted); font-size: 11px; line-height: 1.45; }
+.plan-head .plan-fee { color: var(--saffron-deep); font-weight: 650; }
+.plan-list { max-height: 420px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+.plan-row { display: grid; grid-template-columns: 72px 1fr 46px; gap: 6px; align-items: start; padding: 7px 8px; border-bottom: 1px solid var(--line-soft); font-size: 11px; }
+.plan-row:last-child { border-bottom: 0; }
+.plan-row.current { background: var(--cream-deep); }
+.plan-date b { display: block; font-size: 11px; }
+.plan-date small { color: var(--muted); font-size: 9.5px; }
+.plan-meals { display: grid; gap: 3px; min-width: 0; }
+.plan-meals > span { display: flex; gap: 4px; align-items: baseline; flex-wrap: wrap; }
+.plan-meals small { color: var(--muted); font-size: 9.5px; }
+.plan-meals b { margin-inline-start: auto; font-size: 10.5px; }
+.plan-macros { display: grid; justify-items: end; gap: 1px; color: var(--muted); font-size: 9.5px; }
+.plan-macros b { color: var(--ink); font-size: 11px; }
+.web-inner .plan-list { max-height: 560px; }
+/* Mode fee breakdown in the cart */
+.fee-break { display: grid; gap: 3px; margin-top: 6px; padding: 8px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--cream-deep); font-size: 11px; }
+.fee-break span { display: flex; justify-content: space-between; gap: 6px; }
+.fee-break .fee-total { padding-top: 4px; border-top: 1px dashed var(--line); font-weight: 650; }

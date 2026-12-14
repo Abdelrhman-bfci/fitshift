@@ -206,6 +206,14 @@ export const seedEmployees: Employee[] = [
 ]
 export const employeeName = (t: Translate, employee: Employee) => t(employee.name, employee.ar)
 
+/* The nutrition mode carries a higher fee. One number drives the plan header
+   and the cart surcharge line, so it changes in one place. */
+export const modeFee = 10
+export function addDays(date: string, days: number) {
+  const [year, month, day] = date.split('-').map(Number)
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10)
+}
+
 /* ----------------------------------------------------------------- invoices */
 export const monthOf = (service: string) => service.slice(0, 7)
 export function monthsBack(current: string, count = 4) {
