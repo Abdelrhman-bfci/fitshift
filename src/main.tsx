@@ -36,8 +36,8 @@ function App() {
       hr: ['FitShift · Company HR sign-in', 'فت شفت · دخول الموارد البشرية'],
       employee: ['FitShift · Employee app', 'فت شفت · تطبيق الموظف'],
     }
-    const entry = focus ? titles[focus] : null
-    if (entry) document.title = lang === 'ar' ? entry[1] : entry[0]
+    const entry = focus ? titles[focus] : ['FitShift · Smart corporate batch delivery', 'فت شفت · توصيل ذكي لوجبات الشركات']
+    document.title = lang === 'ar' ? entry[1] : entry[0]
   }, [focus, lang])
 
   return <>
