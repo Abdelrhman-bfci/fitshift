@@ -8,8 +8,9 @@ import type { Commercial, Company, CompanyCaps, Employee, Invite, KitchenState, 
 import { employeeSignIn, hashPassword, inviteCodeFromPath, invitationLink, invitationState, newInvitation, newSalt, nextEmployeeId, seedAccounts, sessionOf } from '../auth'
 import type { EmployeeAccount, EmployeeSession, HrSession, Invitation } from '../auth'
 import type { AuthResult } from './EmployeeAuth'
+import { ProductMode } from './ProductSignIn'
 
-export default function InteractivePortalAndApp({ lang, t, focus }: { lang: Lang; t: Translate; focus: 'demo' | 'hr' | 'employee' | null }) {
+export default function InteractivePortalAndApp({ lang, t, focus, product = false }: { lang: Lang; t: Translate; focus: 'demo' | 'hr' | 'employee' | null; product?: boolean }) {
   const [sharedInvite] = useState(inviteFromPath)
   const [role, setRole] = useState(focus === 'hr' ? 0 : focus === 'employee' || sharedInvite ? 1 : 0)
   const [policy, setPolicy] = useStored('policies', policies)
@@ -23,8 +24,8 @@ export default function InteractivePortalAndApp({ lang, t, focus }: { lang: Lang
   const [journey, setJourney] = useState(0)
   const [now, setNow] = useState(() => new Date())
   /* Sign-in state. Both sessions and every invitation live in this browser. */
-  const [hrSession, setHrSession] = useStored<HrSession | null>('hrSession', null)
-  const [empSession, setEmpSession] = useStored<EmployeeSession | null>('employeeSession', null)
+  const [hrSession, setHrSession] = useStored<HrSession | null>(product ? 'productHrSession' : 'hrSession', null)
+  const [empSession, setEmpSession] = useStored<EmployeeSession | null>(product ? 'productEmployeeSession' : 'employeeSession', null)
   const [accounts, setAccounts] = useStored<EmployeeAccount[]>('accounts', [])
   const [invitations, setInvitations] = useStored<Invitation[]>('invitations', [])
   const [joinCode, setJoinCode] = useState(() => inviteCodeFromPath())
@@ -103,7 +104,7 @@ export default function InteractivePortalAndApp({ lang, t, focus }: { lang: Lang
   function openEmployeeApp(next: Invite, code: string) {
     /* On the standalone pages the invitation opens as its own link, the way
        HR would send it. On the landing page the tour stays in place. */
-    if (focus) { location.assign(invitationLink(code)); return }
+    if (focus) { location.assign(invitationLink(code, product)); return }
     setInvite(next)
     setJoinCode(code)
     setJourney(value => value + 1)
@@ -117,38 +118,44 @@ export default function InteractivePortalAndApp({ lang, t, focus }: { lang: Lang
     [ChefHat, t('Restaurant Portal', 'بوابة المطعم'), t('Menus & batch orders', 'القوائم والطلبات المجمّعة')],
   ] as const
 
-  const showTabs = focus === 'demo'
-  return <section className="section portal-section" id="portal"><div className="shell">
-    {focus === 'demo'
-      ? <div className="section-intro centered"><span className="eyebrow">{t('INTERACTIVE MVP', 'نموذج أولي تفاعلي')}</span>
-        <h2>{t('One platform. Three perspectives.', 'منصة واحدة. ثلاث وجهات نظر.')}</h2>
-        <p>{t('One working demo, from the HR invite and consent to payroll export and QR pickup, with the policy rules, the nutrition screen and the AI portion maths in the same flow. Set a policy, place an order, then see it reach the kitchen.', 'عرض تجريبي كامل، من دعوة الشركة والموافقة إلى تصدير الرواتب والاستلام بالرمز، مع منطق السياسات وفحص التغذية وحساب الحصص في نفس المسار. اضبط السياسة، وقدّم الطلب، وشاهد وصوله إلى المطبخ.')}</p>
-      </div>
-      : <div className="section-intro centered">
-        <span className="eyebrow">{focus === 'hr' ? t('COMPANY PORTAL', 'بوابة الشركة') : t('EMPLOYEE APP', 'تطبيق الموظف')}</span>
-        <h2>{focus === 'hr'
-          ? hrSession ? t('Company HR portal', 'بوابة الموارد البشرية') : t('Company HR sign-in', 'دخول الموارد البشرية')
-          : empSession ? t('Your employee app', 'تطبيقك') : t('Employee sign-in and registration', 'دخول وتسجيل الموظفين')}</h2>
-        <p>{focus === 'hr'
-          ? hrSession
-            ? t('Signed in as ' + hrSession.name + ' · ' + companyName(t, hrSession.company) + '. The invitation tab issues the link an employee registers with.', 'الدخول باسم ' + hrSession.name + ' · ' + companyName(t, hrSession.company) + '. قسم الدعوات بيعمل الرابط اللي الموظف بيسجل بيه.')
-            : t('The HR portal opens with a company account. Sign in, then invite employees from the invitation tab.', 'بوابة الموارد البشرية تفتح بحساب الشركة. ادخل، وبعدها ابعت دعوات الموظفين من قسم الدعوات.')
-          : empSession
-            ? t('Signed in as ' + empSession.name + '. Menu, orders and invoices are this account\'s own.', 'الدخول باسم ' + empSession.name + '. القائمة والطلبات والفواتير بتاعة الحساب ده.')
-            : t('Employees register with the invitation HR sent them, then sign in with their own password.', 'الموظف بيسجل بالدعوة اللي بعتها الموارد البشرية، وبعدها بيدخل بكلمة المرور بتاعته.')}</p>
+  const showTabs = !product && (focus === 'demo' || focus === null)
+  /* The product page drops the explainer and the role tabs. The landing keeps
+     the full interactive section it always had, and /demo keeps its own. */
+  const intro = focus === 'hr' || focus === 'employee'
+    ? <div className="section-intro centered">
+      <span className="eyebrow">{focus === 'hr' ? t('COMPANY PORTAL', 'بوابة الشركة') : t('EMPLOYEE APP', 'تطبيق الموظف')}</span>
+      <h2>{focus === 'hr'
+        ? hrSession ? t('Company HR portal', 'بوابة الموارد البشرية') : t('Company HR sign-in', 'دخول الموارد البشرية')
+        : empSession ? t('Your employee app', 'تطبيقك') : t('Employee sign-in and registration', 'دخول وتسجيل الموظفين')}</h2>
+      <p>{focus === 'hr'
+        ? hrSession
+          ? t('Signed in as ' + hrSession.name + ' · ' + companyName(t, hrSession.company) + '. The invitation tab issues the link an employee registers with.', 'الدخول باسم ' + hrSession.name + ' · ' + companyName(t, hrSession.company) + '. قسم الدعوات بيعمل الرابط اللي الموظف بيسجل بيه.')
+          : t('The HR portal opens with a company account. Sign in, then invite employees from the invitation tab.', 'بوابة الموارد البشرية تفتح بحساب الشركة. ادخل، وبعدها ابعت دعوات الموظفين من قسم الدعوات.')
+        : empSession
+          ? t('Signed in as ' + empSession.name + '. Menu, orders and invoices are this account\'s own.', 'الدخول باسم ' + empSession.name + '. القائمة والطلبات والفواتير بتاعة الحساب ده.')
+          : t('Employees register with the invitation HR sent them, then sign in with their own password.', 'الموظف بيسجل بالدعوة اللي بعتها الموارد البشرية، وبعدها بيدخل بكلمة المرور بتاعته.')}</p>
+    </div>
+    : <div className="section-intro centered"><span className="eyebrow">{t('INTERACTIVE MVP', 'نموذج أولي تفاعلي')}</span>
+      <h2>{t('One platform. Three perspectives.', 'منصة واحدة. ثلاث وجهات نظر.')}</h2>
+      <p>{t('One working demo, from the HR invite and consent to payroll export and QR pickup, with the policy rules, the nutrition screen and the AI portion maths in the same flow. Set a policy, place an order, then see it reach the kitchen.', 'عرض تجريبي كامل، من دعوة الشركة والموافقة إلى تصدير الرواتب والاستلام بالرمز، مع منطق السياسات وفحص التغذية وحساب الحصص في نفس المسار. اضبط السياسة، وقدّم الطلب، وشاهد وصوله إلى المطبخ.')}</p>
+    </div>
+
+  return <ProductMode.Provider value={product}>
+    <section className={'section portal-section' + (product ? ' product-section' : '')} id="portal"><div className="shell">
+      {!product && intro}
+      {showTabs && <div className="roles" role="group" aria-label={t('Choose a role', 'اختر دورًا')}>
+        {tabs.map(([Icon, title, desc], i) => <button type="button" key={i} aria-pressed={role === i} onClick={() => setRole(i)}><span className="role-icon"><Icon size={22}/></span><span><strong>{title}</strong><small>{desc}</small></span></button>)}
       </div>}
-    {showTabs && <div className="roles" role="group" aria-label={t('Choose a role', 'اختر دورًا')}>
-      {tabs.map(([Icon, title, desc], i) => <button type="button" key={i} aria-pressed={role === i} onClick={() => setRole(i)}><span className="role-icon"><Icon size={22}/></span><span><strong>{title}</strong><small>{desc}</small></span></button>)}
-    </div>}
-    <div hidden={role !== 0}><CompanyLoginPortal t={t} lang={lang} policy={policy} setPolicy={setPolicy} caps={caps} setCaps={setCaps} employees={employees} setEmployees={setEmployees} orders={orders} month={delivery.month} commercial={commercial} setCommercial={setCommercial}
-      session={hrSession} onSignedIn={signInHr} onSignOut={signOutHr}
-      invitations={invitations} issueInvite={issueInvite}
-      openInvite={openEmployeeApp}/></div>
-    <div hidden={role !== 1}><EmployeeMobileJourney key={journey} t={t} lang={lang} invite={inviteForApp} meals={[...baseMeals, ...customMeals]} orders={orders} month={delivery.month} employees={employees} caps={caps} kitchens={kitchens} delivery={delivery}
-      session={empSession} joinCode={joinCode} invitation={invitation.invitation} invitationState={invitation.state}
-      onRegister={registerEmployee} onSignIn={signInEmployee} onUseCode={code => setJoinCode(code.trim().toUpperCase())} onSignOut={() => setEmpSession(null)}
-      addOrder={order => setOrders(old => [...old, order])}/></div>
-    <div hidden={role !== 2}><RestaurantPortal t={t} lang={lang} meals={customMeals} setMeals={setCustomMeals} kitchens={kitchens} setKitchens={setKitchens}/></div>
-    <p className="demo-note">{t('Sandbox · Use sample details. Sign-in, invitations, changes and orders stay in this browser.', 'بيئة تجريبية · استخدم بيانات وهمية. الدخول والدعوات والتغييرات والطلبات تُحفظ في هذا المتصفح.')}</p>
-  </div></section>
+      <div hidden={role !== 0}><CompanyLoginPortal t={t} lang={lang} policy={policy} setPolicy={setPolicy} caps={caps} setCaps={setCaps} employees={employees} setEmployees={setEmployees} orders={orders} month={delivery.month} commercial={commercial} setCommercial={setCommercial}
+        session={hrSession} onSignedIn={signInHr} onSignOut={signOutHr}
+        invitations={invitations} issueInvite={issueInvite}
+        openInvite={openEmployeeApp}/></div>
+      <div hidden={role !== 1}><EmployeeMobileJourney key={journey} t={t} lang={lang} invite={inviteForApp} meals={[...baseMeals, ...customMeals]} orders={orders} month={delivery.month} employees={employees} caps={caps} kitchens={kitchens} delivery={delivery}
+        session={empSession} joinCode={joinCode} invitation={invitation.invitation} invitationState={invitation.state}
+        onRegister={registerEmployee} onSignIn={signInEmployee} onUseCode={code => setJoinCode(code.trim().toUpperCase())} onSignOut={() => setEmpSession(null)}
+        addOrder={order => setOrders(old => [...old, order])}/></div>
+      <div hidden={role !== 2}><RestaurantPortal t={t} lang={lang} meals={customMeals} setMeals={setCustomMeals} kitchens={kitchens} setKitchens={setKitchens}/></div>
+      {!product && <p className="demo-note">{t('Sandbox · Use sample details. Sign-in, invitations, changes and orders stay in this browser.', 'بيئة تجريبية · استخدم بيانات وهمية. الدخول والدعوات والتغييرات والطلبات تُحفظ في هذا المتصفح.')}</p>}
+    </div></section>
+  </ProductMode.Provider>
 }

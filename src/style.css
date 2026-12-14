@@ -787,3 +787,29 @@ input[aria-invalid=true] { border-color: #D98A8A; background: #FFF8F8; }
 .demo-cta .button { min-height: 46px; padding-inline: 20px; }
 [dir=rtl] .demo-cta .button svg { transform: scaleX(-1); }
 .brand { text-decoration: none; }
+
+/* ------------------------------------------------------------ product page
+   /portal runs the same build with none of the demo furniture around it: no
+   marketing header, no explainer, no sandbox notes, no sample accounts on the
+   screen. It should read as the product itself. */
+.product-shell { display: flex; flex-direction: column; min-height: 100vh; background: var(--paper); }
+.product-top { position: sticky; top: 0; z-index: 30; border-bottom: 1px solid var(--line); background: #FFFFFFF2; backdrop-filter: blur(8px); }
+.product-top-inner { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); max-width: 1040px; margin: auto; padding: 12px var(--s4); }
+.product-brand { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-family: Poppins, Inter, sans-serif; font-size: 16px; font-weight: 700; letter-spacing: -.02em; text-decoration: none; }
+.product-shell > main { flex: 1; width: 100%; max-width: 1040px; margin: auto; padding: var(--s5) var(--s4) var(--s7); }
+.product-section { background: transparent; }
+.product-section > .shell { max-width: none; padding: 0; }
+.product-foot { display: flex; align-items: center; justify-content: center; gap: 7px; padding: var(--s4); border-top: 1px solid var(--line); color: var(--muted); font-size: 11.5px; }
+.product-signin { display: grid; place-items: center; min-height: 64vh; padding: var(--s5) 0; }
+.product-signin-card { display: grid; gap: var(--s3); width: 100%; max-width: 430px; padding: var(--s6); border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); box-shadow: 0 40px 90px -80px #1B1146CC; }
+.product-signin-head { display: flex; align-items: center; gap: 9px; color: var(--ink); font-family: Poppins, Inter, sans-serif; font-size: 17px; font-weight: 700; letter-spacing: -.02em; }
+.product-signin-card h1 { font-size: 25px; font-weight: 700; letter-spacing: -.03em; }
+.product-signin-card > p { color: var(--muted); font-size: 13px; line-height: 1.55; }
+.product-creds { padding-top: var(--s3); border-top: 1px solid var(--line-soft); }
+.product-creds summary { display: inline-block; color: var(--muted); font-size: 11.5px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.product-creds summary:hover { color: var(--ink-soft); }
+.product-cred { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 4px 10px; margin-top: var(--s2); padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--cream); }
+.product-cred > span { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; color: var(--ink-soft); font-size: 11.5px; }
+.product-cred code { color: var(--muted); font-size: 11px; }
+.product-window { border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 30px 60px -55px #1B114699; }
+.employee-background.product { display: block; max-width: none; min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }

@@ -103,10 +103,10 @@ export function newInvitation(existing: Invitation[], input: { company: Company;
   return { code, company: input.company, tier: input.tier, contact: input.contact.trim(), policy: input.policy, createdAt: new Date().toISOString(), status: 'pending' }
 }
 
-export const invitationLink = (code: string) => new URL('/join/' + code, location.origin).href
+export const invitationLink = (code: string, product = false) => new URL((product ? '/portal/join/' : '/join/') + code, location.origin).href
 export const normalizeCode = (value: string) => value.trim().toUpperCase()
 export function inviteCodeFromPath() {
-  const match = location.pathname.match(/^\/join\/([A-Za-z0-9-]+)\/?$/)
+  const match = location.pathname.match(/^(?:\/portal)?\/join\/([A-Za-z0-9-]+)\/?$/)
   return match ? normalizeCode(match[1]) : ''
 }
 export function invitationState(invitations: Invitation[], code: string): { invitation: Invitation | null; state: 'ok' | 'used' | 'unknown' } {

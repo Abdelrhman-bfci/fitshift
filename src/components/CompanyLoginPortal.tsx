@@ -5,6 +5,7 @@ import type { Commercial, Company, CompanyCaps, Employee, Invite, Lang, Order, P
 import { invitationLink, validContact } from '../auth'
 import type { HrSession, Invitation } from '../auth'
 import HrLogin from './HrLogin'
+import { ProductSignIn, useProduct } from './ProductSignIn'
 
 const initialsOf = (value: string) => value.trim().split(/\s+/).slice(0, 2).map(part => part[0] ?? '').join('').toUpperCase() || 'HR'
 
@@ -21,6 +22,7 @@ type Props = {
 type Tab = 'dashboard' | 'money' | 'employees' | 'tiers' | 'invoices' | 'invite'
 
 export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, setCaps, employees, setEmployees, orders, month, openInvite, commercial, setCommercial, session, onSignedIn, onSignOut, invitations, issueInvite }: Props) {
+  const product = useProduct()
   const company: Company = session?.company ?? 'nile'
   const [tab, setTab] = useState<Tab>('dashboard')
   const [selected, setSelected] = useState<string[]>([])
@@ -44,7 +46,7 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
     setSelected([]); setTab('dashboard'); setNotice(''); setCreated(null); setCopied(''); setInviteContact(''); setInviteError(null)
   }, [session?.email])
 
-  if (!session) return <HrLogin t={t} onSignedIn={onSignedIn}/>
+  if (!session) return product ? <ProductSignIn t={t} onSignedIn={onSignedIn}/> : <HrLogin t={t} onSignedIn={onSignedIn}/>
 
   const staff = employees.filter(employee => employee.company === company)
   const active = staff.filter(employee => !employee.left)
@@ -159,7 +161,7 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
               </div>
             })}
           </> : <p className="empty">{t('No meals billed in this month yet.', 'لا توجد وجبات مفوترة في هذا الشهر بعد.')}</p>}
-          <p className="app-fine">{t('Every figure is fictional demo data stored in this browser.', 'كل الأرقام بيانات تجريبية وهمية محفوظة في هذا المتصفح.')}</p>
+          {!product && <p className="app-fine">{t('Every figure is fictional demo data stored in this browser.', 'كل الأرقام بيانات تجريبية وهمية محفوظة في هذا المتصفح.')}</p>}
         </div>
       </div>
       <p className="app-fine">{t('Figures follow the month above and update the moment you change a tier or place an order.', 'الأرقام تتبع الشهر المحدد وتتحدث فور تغيير فئة أو تسجيل طلب.')}</p>
@@ -299,16 +301,18 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
       </div>
       {inviteError === 'contact' && <p className="auth-error" role="alert"><Link2 size={15}/>{t('Write the employee email or phone the invitation goes to.', 'اكتب إيميل الموظف أو موبايله اللي الدعوة رايحة عليه.')}</p>}
       {created && <div className="invite-box">
-        <label>{t('Invitation link', 'رابط الدعوة')}<input dir="ltr" readOnly value={invitationLink(created.code)} onFocus={event => event.currentTarget.select()}/></label>
+        <label>{t('Invitation link', 'رابط الدعوة')}<input dir="ltr" readOnly value={invitationLink(created.code, product)} onFocus={event => event.currentTarget.select()}/></label>
         <div className="invite-code-line"><small>{t('Short code', 'كود قصير')}</small><code dir="ltr">{created.code}</code></div>
         <div className="button-row">
           <button type="button" className="button outline" onClick={async () => {
-            try { await navigator.clipboard.writeText(invitationLink(created.code)); setCopied(created.code) }
+            try { await navigator.clipboard.writeText(invitationLink(created.code, product)); setCopied(created.code) }
             catch { const input = document.querySelector<HTMLInputElement>('.invite-box input'); input?.focus(); input?.select() }
           }}>{copied === created.code ? <Check size={16}/> : <Copy size={16}/>} {copied === created.code ? t('Copied', 'تم النسخ') : t('Copy link', 'انسخ الرابط')}</button>
           <button className="button ink" type="button" onClick={() => openInvite({ company: created.company, policy: created.policy }, created.code)}><Smartphone size={16}/>{t('Open the employee app', 'افتح تطبيق الموظف')}<ArrowRight size={16}/></button>
         </div>
-        <p className="app-fine">{t('Demo only: no email or SMS is sent. Copy the link or the code and open it in this browser.', 'عرض تجريبي: مفيش إيميل أو رسالة بتتبعت. انسخ الرابط أو الكود وافتحه في المتصفح ده.')}</p>
+        <p className="app-fine">{product
+          ? t('The employee gets this link by email. Open it here to walk the registration yourself.', 'الموظف بيوصله الرابط ده على الإيميل. افتحه هنا لو عايز تجرب التسجيل بنفسك.')
+          : t('Demo only: no email or SMS is sent. Copy the link or the code and open it in this browser.', 'عرض تجريبي: مفيش إيميل أو رسالة بتتبعت. انسخ الرابط أو الكود وافتحه في المتصفح ده.')}</p>
       </div>}
       <div className="invite-list">
         <div className="invite-head"><span>{t('Invitation', 'الدعوة')}</span><span>{t('Tier', 'الفئة')}</span><span>{t('Status', 'الحالة')}</span><span/></div>
@@ -321,14 +325,14 @@ export default function CompanyLoginPortal({ t, lang, policy, setPolicy, caps, s
               {entry.status === 'accepted'
                 ? <small>{entry.acceptedName} · <span dir="ltr">{entry.employeeId}</span> · {formatDate((entry.acceptedAt ?? entry.createdAt).slice(0, 10), lang)}</small>
                 : <>
-                  <button type="button" className="chip" onClick={async () => { try { await navigator.clipboard.writeText(invitationLink(entry.code)); setCopied(entry.code) } catch { setCopied('') } }}>{copied === entry.code ? <Check size={12}/> : <Copy size={12}/>}{t('Link', 'الرابط')}</button>
+                  <button type="button" className="chip" onClick={async () => { try { await navigator.clipboard.writeText(invitationLink(entry.code, product)); setCopied(entry.code) } catch { setCopied('') } }}>{copied === entry.code ? <Check size={12}/> : <Copy size={12}/>}{t('Link', 'الرابط')}</button>
                   <button type="button" className="chip" onClick={() => openInvite({ company: entry.company, policy: entry.policy }, entry.code)}>{t('Open', 'افتح')}</button>
                 </>}
             </span>
           </div>)
           : <p className="empty">{t('No invitation yet. Create one above.', 'لا توجد دعوات بعد. اعمل دعوة من فوق.')}</p>}
       </div>
-      <p className="app-fine">{t('Demo only. Every name, invoice and deduction on this page is fictional sample data stored in this browser.', 'عرض تجريبي فقط. كل الأسماء والفواتير والخصومات هنا بيانات وهمية محفوظة في هذا المتصفح.')}</p>
+      {!product && <p className="app-fine">{t('Demo only. Every name, invoice and deduction on this page is fictional sample data stored in this browser.', 'عرض تجريبي فقط. كل الأسماء والفواتير والخصومات هنا بيانات وهمية محفوظة في هذا المتصفح.')}</p>}
     </div>}
   </div>
 }

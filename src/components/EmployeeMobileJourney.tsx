@@ -6,6 +6,7 @@ import { FitShiftMark } from './FitShiftLogo'
 import { addDays, baseMeals, companies, companyName, employeeInvoice, employeeName, formatDate, grossPrice, kitchenFor, kitchenService, lateBatch, mealKitchen, mealName, mealState, modeFee, money, monthLabel, monthsBack, net, riskFlags, riskName, roundMoney, schedule, slotClock, slotName, slots, slotTime, tierName, walletOf } from '../model'
 import type { CompanyCaps, Employee, Invite, KitchenState, Lang, Meal, Order, Risk, Selection, Tier, Translate } from '../model'
 import EmployeeAuth from './EmployeeAuth'
+import { useProduct } from './ProductSignIn'
 import type { AuthResult } from './EmployeeAuth'
 import type { EmployeeSession, Invitation } from '../auth'
 
@@ -36,6 +37,7 @@ function QRLabel({ order, selection, t }: { order: Order; selection: Selection; 
 }
 
 export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, month, employees, caps, kitchens, delivery, addOrder, session, joinCode, invitation, invitationState, onRegister, onSignIn, onUseCode, onSignOut }: Props) {
+  const product = useProduct()
   const { company, policy } = invite
   const [area, setArea] = useState<Area>('menu')
   const [profile, setProfile] = useState(false)
@@ -154,12 +156,16 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
     <button type="button" aria-pressed={frame === 'mobile'} onClick={() => setFrame('mobile')}><Smartphone size={13}/>{t('Mobile', 'موبايل')}</button>
     <button type="button" aria-pressed={frame === 'web'} onClick={() => setFrame('web')}><Monitor size={13}/>{t('Web', 'ويب')}</button>
   </div>
-  const framed = (inner: ReactNode) => <div className={'employee-background' + (frame === 'web' ? ' web' : '')}>
-    {frameSwitch}
-    {frame === 'mobile'
-      ? <div className="phone"><div className="phone-top"><span/><i/><span/></div><div className="phone-inner">{inner}</div></div>
-      : <div className="web-window"><div className="web-bar"><i/><i/><i/><span>{t('FitShift · employee app', 'FitShift · تطبيق الموظف')}</span></div><div className="web-inner">{inner}</div></div>}
-  </div>
+  /* The product page shows the app as the product itself: full width, without
+     the device bezel or the frame switch. */
+  const framed = (inner: ReactNode) => product
+    ? <div className="employee-background product"><div className="web-inner product-window">{inner}</div></div>
+    : <div className={'employee-background' + (frame === 'web' ? ' web' : '')}>
+      {frameSwitch}
+      {frame === 'mobile'
+        ? <div className="phone"><div className="phone-top"><span/><i/><span/></div><div className="phone-inner">{inner}</div></div>
+        : <div className="web-window"><div className="web-bar"><i/><i/><i/><span>{t('FitShift · employee app', 'FitShift · تطبيق الموظف')}</span></div><div className="web-inner">{inner}</div></div>}
+    </div>
 
   if (!session) return framed(<EmployeeAuth t={t} code={joinCode} invitation={invitation} state={invitationState}
     onRegister={onRegister} onSignIn={onSignIn} onUseCode={onUseCode}/>)
@@ -264,7 +270,7 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
               <span className="lock-badge"><Lock size={17}/></span>
               <div>
                 <strong>{t('The nutrition mode stays closed', 'وضع التغذية الذكية مقفول لحسابك')}</strong>
-                <p>{t('You answered yes to', 'جاوبت بـ«نعم» على')} <b>{yesConditions.map(condition => riskName(t, condition)).join(' · ')}</b>. {t('An automatic meal plan is not offered with a condition like this, because a qualified dietitian has to review it first, and this demo cannot replace that review.', 'الخطة الآلية مش بتفتح مع حالة زي دي، لأن اختصاصي تغذية لازم يراجعها الأول، والعرض التجريبي مش بديل عن المراجعة دي.')}</p>
+                <p>{t('You answered yes to', 'جاوبت بـ«نعم» على')} <b>{yesConditions.map(condition => riskName(t, condition)).join(' · ')}</b>. {t('An automatic meal plan is not offered with a condition like this, because a qualified dietitian has to review it first.', 'الخطة الآلية مش بتفتح مع حالة زي دي، لأن اختصاصي تغذية لازم يراجعها الأول، والعرض التجريبي مش بديل عن المراجعة دي.')}</p>
                 <p>{t('Nothing else changes. Your tier menu, orders, pickup codes and invoices all work as usual.', 'مفيش حاجة تانية اتغيرت. قائمة فئتك والطلبات ورموز الاستلام والفواتير كلها شغالة عادي.')}</p>
                 <button type="button" className="button outline block-button" onClick={() => setMode('standard')}><Utensils size={15}/>{t('Back to my tier menu', 'رجوع لقائمة فئتي')}</button>
               </div>
@@ -292,7 +298,9 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
                 setDayIndex(0); setHealthNote('')
               }}>
                 <h5><Sparkles size={15}/>{t('AI Health & Weight-Loss Mode', 'وضع التغذية الذكية وإدارة الوزن')}</h5>
-                <p className="app-fine">{t('Simulated work-meal plan. Use sample measurements. Clinical review is required before real-world use.', 'خطة وجبات عمل تجريبية. استخدم قياسات وهمية. الاستخدام الفعلي يتطلب مراجعة مختص.')}</p>
+                <p className="app-fine">{product
+                  ? t('A plan built from the measurements below. Not medical advice; a qualified dietitian reviews any real plan.', 'خطة مبنية على القياسات اللي تحت. مش نصيحة طبية، وأي خطة حقيقية بيراجعها اختصاصي تغذية مؤهل.')
+                  : t('Simulated work-meal plan. Use sample measurements. Clinical review is required before real-world use.', 'خطة وجبات عمل تجريبية. استخدم قياسات وهمية. الاستخدام الفعلي يتطلب مراجعة مختص.')}</p>
                 <div className="field-grid"><label>{t('Weight (kg)', 'الوزن (كجم)')}<input name="weight" type="number" min="20" max="400" required/></label><label>{t('Height (cm)', 'الطول (سم)')}<input name="height" type="number" min="80" max="250" required/></label></div>
                 <div className="field-label">{t('Plan level', 'مستوى الخطة')}</div>
                 <div className="level-pick" role="group" aria-label={t('Plan level', 'مستوى الخطة')}>
@@ -307,7 +315,9 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
                   <small>{t('Starts', 'تبدأ')} <b>{formatDate(plan[0].date, lang)}</b> · {plan.length} {t('days', 'يوم')}</small>
                   <small className="plan-fee">{t('AI nutrition mode fee', 'رسوم وضع التغذية الذكية')} +{modeFee}% · {t('adds', 'بتضيف')} <b dir="ltr">{money(t, planFee)}</b> {t('over the whole plan', 'على الخطة كلها')}</small>
                 </div>
-                <p className="app-fine plan-note">{t('Demo example only: not medical advice, not a health clearance, and not a dietitian review. A real plan is reviewed by a qualified dietitian.', 'دي خطة تجريبية للعرض فقط: مش نصيحة طبية، ولا موافقة صحية، ولا مراجعة من اختصاصي تغذية. أي خطة حقيقية بيراجعها اختصاصي تغذية مؤهل.')}</p>
+                <p className="app-fine plan-note">{product
+                ? t('Not medical advice and not a health clearance. A qualified dietitian reviews any real plan before it is used.', 'مش نصيحة طبية ولا موافقة صحية. أي خطة حقيقية بيراجعها اختصاصي تغذية مؤهل قبل الاستخدام.')
+                : t('Demo example only: not medical advice, not a health clearance, and not a dietitian review. A real plan is reviewed by a qualified dietitian.', 'دي خطة تجريبية للعرض فقط: مش نصيحة طبية، ولا موافقة صحية، ولا مراجعة من اختصاصي تغذية. أي خطة حقيقية بيراجعها اختصاصي تغذية مؤهل.')}</p>
                 <div className="plan-list" role="table" aria-label={t('Full meal plan', 'الخطة الكاملة')}>
                   {plan.map((entry, index) => {
                     const kcal = Math.round([entry.breakfast, entry.lunch].reduce((sum, item) => sum + item.meal.calories * item.portion, 0))
@@ -383,7 +393,7 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
               <span dir="ltr">{order.service}</span>
               <span>{order.selections.map(selection => mealName(t, selection.meal)).join(' · ')}</span>
               <b>{money(t, net(order.gross, policy.subsidy))}</b>
-            </div>)}</div> : <p className="app-fine">{t('No earlier orders in this demo.', 'لا توجد طلبات سابقة في هذا العرض.')}</p>}
+            </div>)}</div> : <p className="app-fine">{product ? t('No earlier orders yet.', 'لا توجد طلبات سابقة بعد.') : t('No earlier orders in this demo.', 'لا توجد طلبات سابقة في هذا العرض.')}</p>}
           </div>}
 
           {area === 'invoices' && <div className="form-stack">
@@ -417,7 +427,9 @@ export default function EmployeeMobileJourney({ t, lang, invite, meals, orders, 
               </div> : <p className="app-fine">{t('No meals billed in this month.', 'لا توجد وجبات مفوترة في هذا الشهر.')}</p>)}
               {asked && <div className="checkout-total"><span>{t('Deducted from payroll', 'يُخصم من الراتب')}<small>{monthLabel(lang, askedMonth)} · {companyName(t, company)}</small></span><b>{money(t, asked.deduction)}</b></div>}
             </div>
-            <p className="app-fine">{t('Your credit is what you can order this month. Whatever you spend is deducted from your salary at month end, never in advance. Every figure here is fictional demo data stored in this browser.', 'رصيدك هو ما يمكنك طلبه هذا الشهر. ما تنفقه يُخصم من راتبك في نهاية الشهر، وليس مقدمًا. كل رقم هنا بيانات تجريبية وهمية محفوظة في هذا المتصفح.')}</p>
+            <p className="app-fine">{product
+              ? t('Your credit is what you can order this month. Whatever you spend is deducted from your salary at month end, never in advance.', 'رصيدك هو ما يمكنك طلبه هذا الشهر. ما تنفقه يُخصم من راتبك في نهاية الشهر، وليس مقدمًا.')
+              : t('Your credit is what you can order this month. Whatever you spend is deducted from your salary at month end, never in advance. Every figure here is fictional demo data stored in this browser.', 'رصيدك هو ما يمكنك طلبه هذا الشهر. ما تنفقه يُخصم من راتبك في نهاية الشهر، وليس مقدمًا. كل رقم هنا بيانات تجريبية وهمية محفوظة في هذا المتصفح.')}</p>
           </div>}
         </div>
 
