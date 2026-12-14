@@ -46,6 +46,14 @@ export default function InteractivePortalAndApp({ lang, t, focus }: { lang: Lang
   }, [sharedInvite, focus])
 
   const invitation = invitationState(invitations, joinCode)
+  /* A pending invitation link belongs to the person it names. If someone else
+     is signed in on this browser, the link opens their registration rather
+     than dropping the visitor into another employee's app. */
+  useEffect(() => {
+    const pending = invitation.invitation
+    if (invitation.state !== 'ok' || !pending || !empSession) return
+    if (empSession.email.toLowerCase() !== pending.contact.trim().toLowerCase()) setEmpSession(null)
+  }, [invitation.state, invitation.invitation?.code, empSession?.email])
   const inviteForApp: Invite = empSession
     ? { company: empSession.company, policy: policy[empSession.company] }
     : invite ?? { company: 'nile', policy: policy.nile }
