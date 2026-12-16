@@ -15,7 +15,7 @@ export default function Navbar({ lang, setLang, t }: { lang: Lang; setLang: (lan
   /* The demo has its own page, so its link is a real URL. The section links
      point back at the landing page so they work from every route. */
   const links: [string, string][] = [
-    ['demo', t('4-Min Demo', 'عرض دقيقتين')], ['how', t('How it works', 'إزاي بيشتغل')],
+    ['demo', t('2-Min Demo', 'عرض دقيقتين')], ['how', t('How it works', 'إزاي بيشتغل')],
     ['/demo', t('Interactive demo', 'الديمو التفاعلي')],
     ['business', t('Business Model', 'نموذج الأعمال')], ['pitch', t('Pitch Deck', 'العرض التقديمي')],
   ]

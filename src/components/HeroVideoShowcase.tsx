@@ -40,7 +40,7 @@ export default function HeroVideoShowcase({ t, lang }: { t: Translate; lang: 'en
   const [mute, setMute] = useState(false)
   const [rate, setRate] = useState(1)
   const [error, setError] = useState(false)
-  const [duration, setDuration] = useState(lang === 'ar' ? 132.83 : 240)
+  const [duration, setDuration] = useState(lang === 'ar' ? 132.83 : 106.19)
   const active = Math.max(0, narration.starts.findLastIndex(start => start <= time))
   const cueIndex = narration.cues.findIndex((cue, index) => cue.start <= time && cueEnds[index] > time)
   const cue = narration.cues[cueIndex]
@@ -86,7 +86,7 @@ export default function HeroVideoShowcase({ t, lang }: { t: Translate; lang: 'en
           <h1>{t('Smart delivery for', 'توصيل ذكي')} <em>{t('corporate meals.', 'لوجبات الشركات')}</em></h1>
           <p>{t('All the team orders arrive in one daily batch, the company funds the month, and the difference is deducted from the employee salary.', 'طلبات الفريق كلها بتوصل في دفعة واحدة كل يوم، الشركة تموّل الشهر، والفرق بيتخصم من راتب الموظف.')}</p>
           <div className="hero-actions">
-            <button className="button primary" type="button" onClick={toggle}>{playing ? <Pause size={17}/> : <Play fill="currentColor" size={16}/>} {playing ? t('Pause the demo', 'أوقف العرض مؤقتًا') : t('Watch the 4-min demo', 'شاهد عرض دقيقتين')}</button>
+            <button className="button primary" type="button" onClick={toggle}>{playing ? <Pause size={17}/> : <Play fill="currentColor" size={16}/>} {playing ? t('Pause the demo', 'أوقف العرض مؤقتًا') : t('Watch the 2-min demo', 'شاهد عرض دقيقتين')}</button>
             <a href="#portal" className="button hero-secondary">{t('Try the portal', 'جرّب البوابة')} <ArrowDown size={17}/></a>
           </div>
         </div>
@@ -110,7 +110,7 @@ export default function HeroVideoShowcase({ t, lang }: { t: Translate; lang: 'en
           <div className="chapters" aria-label={t('Chapters', 'الفصول')}>
             {CHAPTERS.map(([en, ar], i) => <button type="button" key={en} aria-pressed={active === i} onClick={() => seek(narration.starts[i])}>{t(en, ar)}{active === i && <ChevronRight size={13}/>}</button>)}
           </div>
-          <audio ref={audio} src={lang === 'ar' ? '/demo-voiceover-ar.mp3' : '/demo-voiceover.mp3'} muted={mute} preload="metadata" onLoadedMetadata={() => { if (audio.current && Number.isFinite(audio.current.duration)) setDuration(audio.current.duration) }} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => { setPlaying(false); setTime(duration) }} onSeeked={() => { if (audio.current) setTime(audio.current.currentTime) }}/>
+          <audio ref={audio} src={lang === 'ar' ? '/demo-voiceover-ar.mp3' : '/demo-voiceover-en.mp3'} muted={mute} preload="metadata" onLoadedMetadata={() => { if (audio.current && Number.isFinite(audio.current.duration)) setDuration(audio.current.duration) }} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => { setPlaying(false); setTime(duration) }} onSeeked={() => { if (audio.current) setTime(audio.current.currentTime) }}/>
         </div>
       </div>
       <div className="hero-stats">
