@@ -11,21 +11,6 @@ const CHAPTERS = [
   ['AI Nutrition', 'التغذية الذكية', 'Swap a meal. Keep the balance.', 'بدّل الوجبة وحافظ على التوازن.'],
   ['Batch Delivery', 'التوصيل المجمّع', 'Two windows. One drop-off.', 'موعدان ونقطة تسليم واحدة.'],
 ]
-const AR = [
-  "كل يوم في مصانع ومكاتب مصر، موظفين كتير بيضيّعوا وقت الراحة وهما مستنيين الأكل، أو بيضطروا ياكلوا أكل سريع، ويدفعوا مصاريف توصيل لكل طلب.",
-  "وفي نفس الوقت، إدارة الموارد البشرية بتتعب في متابعة بدلات الأكل، والمطاعم بتخسر جزء من مكسبها مع الطلبات الصغيرة المتفرقة.",
-  "عشان كده عملنا فِت شِفت. منصة بتربط الشركات والموظفين والمطاعم المعتمدة، وتخلّي طلب الأكل في الشغل أبسط.",
-  "الحكاية بتبدأ من بوابة الموارد البشرية.",
-  "مسؤول الشركة بيسجّل الدخول، ويحدّد سقف الخصم الشهري ونسبة دعم الشركة، وبعدها بيطلّع لينك دعوة للموظفين.",
-  "الموظف بيفتح اللينك ويسجّل بياناته، ويوافق بشكل واضح على الخصم من المرتب. كل الطلبات بتتجمع في فاتورة شهرية، والخصم ما بيعدّيش السقف اللي حدّدته الشركة.",
-  "وبعد كده بيختار الفئة اللي تناسبه، سواء شغله في مصنع أو مكتب. يقدر يطلب الفطار والوجبة الرئيسية مسبقًا، قبل الساعة تمانية بالليل بتوقيت القاهرة.",
-  "ولو الموظف مهتم بتغذيته أو إدارة وزنه، يقدر يجرّب وضع التغذية الذكية.",
-  "في العرض التجريبي، بيدخل الوزن والطول، ويختار المستوى، ويجاوب على أسئلة عن السكر والضغط والحساسية، قبل ما يشوف نموذج لخطة وجبات الشغل لمدة شهر.",
-  "ولو حب يبدّل الفراخ المشوية بسمك مثلًا، التبديل الذكي بيعدّل حجم الحصة عشان السعرات تفضل قريبة، وبيحسب البروتين والكربوهيدرات والدهون من جديد.",
-  "وعشان نقلّل تكلفة التوصيل، بنجمّع طلبات كل شركة في ميعادين ثابتين ونوصلهم لنقطة واحدة، وكل وجبة عليها كود كيو آر. هدف التجربة إن تكلفة التوصيل تقلّ بأكتر من ستين في المية.",
-  "دخل فِت شِفت هييجي من عمولة على الطلبات المجمّعة، واشتراكات للشركات، وخطط تغذية مدفوعة للموظفين.",
-  "ومع النموذج الأولي الجاهز، خطوتنا الجاية تجربة لمدة تسعين يوم، في مصانع وشركات في مصر، بدعم من برنامج ستارت آي تي."
-]
 const timeLabel = (value: number) => [Math.floor(value / 60), Math.floor(value % 60)].map(n => String(n).padStart(2, '0')).join(':')
 
 function Scene({ index, t }: { index: number; t: Translate }) {
@@ -59,7 +44,7 @@ export default function HeroVideoShowcase({ t, lang }: { t: Translate; lang: 'en
   const active = Math.max(0, narration.starts.findLastIndex(start => start <= time))
   const cueIndex = narration.cues.findIndex((cue, index) => cue.start <= time && cueEnds[index] > time)
   const cue = narration.cues[cueIndex]
-  const caption = cue ? t(cue.text, AR[cueIndex]) : ''
+  const caption = cue ? cue.text : ''
   const words = caption.split(' ')
   const chunks = Math.ceil(words.length / 13)
   const chunk = cue ? Math.min(chunks - 1, Math.floor(chunks * (time - cue.start) / (cueEnds[cueIndex] - cue.start))) : 0
@@ -106,7 +91,7 @@ export default function HeroVideoShowcase({ t, lang }: { t: Translate; lang: 'en
           </div>
         </div>
         <div className="movie">
-          <div className="movie-header"><span><Film size={16}/>{t('FitShift product walkthrough · Egyptian Arabic audio', 'جولة في FitShift · تعليق بالمصري')}</span><b dir="ltr">{timeLabel(duration)}</b></div>
+          <div className="movie-header"><span><Film size={16}/>{t('FitShift product walkthrough · Arabic audio', 'جولة في FitShift · تعليق بالعربي')}</span><b dir="ltr">{timeLabel(duration)}</b></div>
           <div className={'movie-stage' + (playing ? ' playing' : '')}>
             <div className="radar" aria-hidden="true"><i/><i/><i/></div>
             <div className="movie-kicker"><i/><bdi dir="ltr">{String(active + 1).padStart(2, '0')} / 05</bdi> <span>·</span> {t(CHAPTERS[active][0], CHAPTERS[active][1])}</div>
@@ -125,7 +110,7 @@ export default function HeroVideoShowcase({ t, lang }: { t: Translate; lang: 'en
           <div className="chapters" aria-label={t('Chapters', 'الفصول')}>
             {CHAPTERS.map(([en, ar], i) => <button type="button" key={en} aria-pressed={active === i} onClick={() => seek(narration.starts[i])}>{t(en, ar)}{active === i && <ChevronRight size={13}/>}</button>)}
           </div>
-          <audio ref={audio} src={lang === 'ar' ? '/demo-voiceover-eg.mp3' : '/demo-voiceover.mp3'} muted={mute} preload="metadata" onLoadedMetadata={() => { if (audio.current && Number.isFinite(audio.current.duration)) setDuration(audio.current.duration) }} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => { setPlaying(false); setTime(duration) }} onSeeked={() => { if (audio.current) setTime(audio.current.currentTime) }}/>
+          <audio ref={audio} src={lang === 'ar' ? '/demo-voiceover-ar.mp3' : '/demo-voiceover.mp3'} muted={mute} preload="metadata" onLoadedMetadata={() => { if (audio.current && Number.isFinite(audio.current.duration)) setDuration(audio.current.duration) }} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => { setPlaying(false); setTime(duration) }} onSeeked={() => { if (audio.current) setTime(audio.current.currentTime) }}/>
         </div>
       </div>
       <div className="hero-stats">
