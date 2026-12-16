@@ -91,7 +91,7 @@ export default function HeroVideoShowcase({ t, lang }: { t: Translate; lang: 'en
           </div>
         </div>
         <div className="movie">
-          <div className="movie-header"><span><Film size={16}/>{t('FitShift product walkthrough · Arabic audio', 'جولة في FitShift · تعليق بالعربي')}</span><b dir="ltr">{timeLabel(duration)}</b></div>
+          <div className="movie-header"><span><Film size={16}/>{t('FitShift product walkthrough · English audio', 'جولة في FitShift · تعليق بالعربي')}</span><b dir="ltr">{timeLabel(duration)}</b></div>
           <div className={'movie-stage' + (playing ? ' playing' : '')}>
             <div className="radar" aria-hidden="true"><i/><i/><i/></div>
             <div className="movie-kicker"><i/><bdi dir="ltr">{String(active + 1).padStart(2, '0')} / 05</bdi> <span>·</span> {t(CHAPTERS[active][0], CHAPTERS[active][1])}</div>
